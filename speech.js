@@ -187,16 +187,18 @@
   function supported() { return !!(root.SpeechRecognition || root.webkitSpeechRecognition); }
 
   // iOS Safari often never marks a result as final, keeps listening after you stop talking,
-  // or ends without a final result. So we keep the latest text, stop after a short silence,
-  // and judge once, with whatever was heard, when listening ends.
-  function listen({ onInterim, onFinal, onError, onEnd, silenceMs = 1600, maxMs = 15000 }) {
+  // or ends without a final result. So we keep the latest text and judge once, with whatever
+  // was heard, when listening ends. In hold mode the person decides when to stop (by releasing
+  // the button); otherwise we stop after a short silence.
+  function listen({ onInterim, onFinal, onError, onEnd, onStatus, hold = false, silenceMs = 1600, maxMs = 15000 }) {
     const SR = root.SpeechRecognition || root.webkitSpeechRecognition;
     const rec = new SR();
     rec.lang = 'en-US';
     rec.interimResults = true;
     rec.maxAlternatives = 5;
-    rec.continuous = false;
+    rec.continuous = !!hold;
     let finalAlts = null, last = '', judged = false, ended = false, quiet = null, errored = false;
+    const status = (t) => { onStatus && onStatus(t); };
     // If Safari never sends 'end' after we stop it, finish on our own.
     const nativeStop = rec.stop.bind(rec);
     rec.stop = () => { try { nativeStop(); } catch (e) {} setTimeout(finish, 1500); };
@@ -205,33 +207,41 @@
     function judge() {
       if (judged) return; judged = true;
       clearTimeout(quiet); clearTimeout(maxT);
-      const alts = finalAlts || (last ? [last] : null);
+      const alts = hold ? (last ? [last].concat(finalAlts || []) : finalAlts) : finalAlts || (last ? [last] : null);
       if (alts && alts.some((a) => a.trim())) onFinal && onFinal(alts);
       else if (!errored) onError && onError('no-speech');
     }
+    rec.onstart = () => status('started');
+    rec.onaudiostart = () => status('mic on');
+    rec.onspeechstart = () => status('voice detected');
+    rec.onspeechend = () => status('voice stopped');
     rec.onresult = (e) => {
       let joined = '';
       for (let k = 0; k < e.results.length; k++) joined += ' ' + e.results[k][0].transcript;
       joined = joined.replace(/\s+/g, ' ').trim();
       if (joined) last = joined;
       const r = e.results[e.results.length - 1];
-      if (r.isFinal) {
+      status('result ' + e.results.length + (r.isFinal ? ' final' : ''));
+      if (r.isFinal && !hold) {
         const alts = [];
         for (let i = 0; i < r.length; i++) alts.push(r[i].transcript);
         if (e.results.length > 1) alts.unshift(joined);
         finalAlts = alts;
         stop();
       } else {
+        if (r.isFinal && e.results.length === 1) { finalAlts = []; for (let i = 1; i < r.length; i++) finalAlts.push(r[i].transcript); }
         onInterim && onInterim(joined);
-        clearTimeout(quiet); quiet = setTimeout(stop, silenceMs);
+        if (!hold) { clearTimeout(quiet); quiet = setTimeout(stop, silenceMs); }
       }
     };
+    rec.onnomatch = () => status('no match');
     rec.onerror = (e) => {
       const err = e.error || 'error';
+      status('error: ' + err);
       if (err === 'no-speech' || err === 'aborted') return; // judged at the end with whatever was heard
       errored = true; onError && onError(err);
     };
-    function finish() { if (ended) return; ended = true; judge(); onEnd && onEnd(); }
+    function finish() { if (ended) return; ended = true; status('ended'); judge(); onEnd && onEnd(); }
     rec.onend = finish;
     rec.start();
     return rec;

@@ -463,7 +463,7 @@ route(/^#\/linhas\/(\w+)$/, (id) => {
 route(/^#\/falar$/, () => {
   head('Speak');
   const ok = Speech.supported();
-  view.innerHTML = `<section class="card"><h3>How it works</h3><p class="muted" style="margin:0">Listen to the sentence, tap <b>Speak</b> and repeat it out loud. Words turn <span style="color:var(--green)">green</span> when they were understood, <span style="color:var(--amber)">yellow</span> when they were close and <span style="color:var(--red)">red</span> when they were not understood. Then you get tips.</p>
+  view.innerHTML = `<section class="card"><h3>How it works</h3><p class="muted" style="margin:0">Listen to the sentence, then <b>hold the red button</b> while you repeat it out loud, and let go when you finish. Words turn <span style="color:var(--green)">green</span> when they were understood, <span style="color:var(--amber)">yellow</span> when they were close and <span style="color:var(--red)">red</span> when they were not understood. Then you get tips.</p>
   <p class="tiny" style="margin-bottom:0">Recognition shows which words were understood. It does not measure each sound exactly, so use the tips and the slow audio as a guide.${ok ? '' : ' <b>This device does not offer speech recognition here:</b> you can record your voice and compare it with the audio.'}</p></section>
   <div class="list">${C.lessons.slice().reverse().map((l) => {
     const s = S.said[l.id] || {}; const n = Object.keys(s).length;
@@ -484,47 +484,71 @@ route(/^#\/falar\/(\w+)\/(\d+)$/, (id, nStr) => {
     <div class="tiny">SENTENCE ${n} OF ${l.units.length}</div>
     <div class="target">${esc(target)}</div>
     <div class="grid2"><button class="btn" id="hear">${icon('ear')} Listen</button><button class="btn" id="slow">${icon('slow')} Slow</button></div>
-    <button class="btn rec block" id="talk" style="margin-top:10px;min-height:56px">${icon('mic')} Speak</button>
+    <button class="btn rec block hold" id="talk" style="margin-top:10px;min-height:64px">${icon('mic')} Hold to speak</button>
     <div id="live" class="heard" style="min-height:22px;margin-top:8px;text-align:center"></div>
+    <div id="diag" class="tiny" style="text-align:center;opacity:.7;margin-top:4px"></div>
   </section>
   <div id="out"></div>
   <div class="grid2"><a class="btn" href="#/falar/${l.id}/${Math.max(1, n - 1)}">Previous</a><a class="btn gold" href="#/falar/${l.id}/${Math.min(l.units.length, n + 1)}">Next ${icon('next')}</a></div>`;
   view.querySelectorAll('.units button').forEach((b) => (b.onclick = () => { location.hash = `#/falar/${l.id}/${b.dataset.k}`; }));
   $('#hear').onclick = () => playUnit(l, i, false);
   $('#slow').onclick = () => playUnit(l, i, true);
-  const talk = $('#talk'), live = $('#live'), out = $('#out');
-  const useRecognition = Speech.supported() && !S.noRecognition;
-  if (!useRecognition) { talk.innerHTML = `${icon('mic')} Record my voice`; }
-  talk.onclick = () => (useRecognition && !S.noRecognition ? recognize() : record());
+  const talk = $('#talk'), live = $('#live'), out = $('#out'), diag = $('#diag');
+  const useRecognition = () => Speech.supported() && !S.noRecognition;
+  const idleLabel = () => (useRecognition() ? `${icon('mic')} Hold to speak` : `${icon('mic')} Hold to record`);
+  talk.innerHTML = idleLabel();
+  // Hold the button while speaking, let go when finished.
+  let holding = false, downAt = 0, steps = [], shortTap = false;
+  const HOLD_MSG = 'Keep holding the button while you say the sentence, and let go when you finish.';
+  const note = (t) => { steps.push(t); diag.textContent = steps.join(' → '); };
+  talk.oncontextmenu = (e) => e.preventDefault();
+  talk.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    try { talk.setPointerCapture(e.pointerId); } catch {}
+    if (holding) return;
+    holding = true; shortTap = false; downAt = Date.now(); steps = []; diag.textContent = '';
+    if (useRecognition()) recognize(); else record();
+  });
+  const release = () => {
+    if (!holding) return;
+    holding = false;
+    const short = (shortTap = Date.now() - downAt < 500);
+    if (rec) { try { rec.stop(); } catch {} }
+    if (mediaRec && mediaRec.state === 'recording') mediaRec.stop();
+    if (short) live.textContent = HOLD_MSG;
+  };
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => talk.addEventListener(ev, release));
 
   function toRecording(msg) {
     S.noRecognition = true; save();
     live.innerHTML = msg;
-    talk.classList.remove('live'); talk.innerHTML = `${icon('mic')} Record my voice`; talk.onclick = record;
+    talk.classList.remove('live'); talk.innerHTML = idleLabel();
   }
   function recognize() {
-    if (rec) { try { rec.stop(); } catch {} return; }
+    if (rec) { try { rec.abort(); } catch {} rec = null; }
     player.pause();
     out.innerHTML = '';
-    talk.classList.add('live'); talk.innerHTML = `${icon('mic')} Listening... tap to stop`; live.textContent = 'Speak now';
-    let failed = false;
+    talk.classList.add('live'); talk.innerHTML = `${icon('mic')} Listening... let go when done`; live.textContent = 'Speak now';
     try {
-      rec = Speech.listen({
+      let me = null;
+      me = rec = Speech.listen({
+        hold: true, maxMs: 30000,
+        onStatus: note,
         onInterim: (t) => { live.textContent = t; },
         onFinal: (alts) => showResult(Speech.check(target, alts)),
         onError: (err) => {
-          failed = true;
-          if (err === 'no-speech') live.textContent = "I didn't hear anything. Tap Speak, wait a moment, then say the whole sentence close to the microphone.";
+          if (err === 'no-speech') live.textContent = shortTap ? HOLD_MSG : "I didn't hear anything. Hold the button, wait half a second, say the whole sentence, then let go.";
           else if (err === 'service-not-allowed') toRecording('Speech recognition does not work in this mode on the iPhone. I switched to recording your voice so you can compare it with the model. (It may work in normal Safari.)');
           else if (err === 'not-allowed') live.innerHTML = 'The microphone or speech recognition is not allowed. On the iPhone: Settings > Apps > Safari > Microphone, and Settings > Privacy & Security > Speech Recognition.';
           else if (err === 'audio-capture') live.textContent = 'The microphone is busy or not available. Close other apps that use it and try again.';
           else if (err === 'network') live.textContent = 'Speech recognition needs internet. Check your connection and try again.';
           else live.textContent = 'Speech recognition failed (' + err + '). Try again.';
         },
-        onEnd: () => { rec = null; talk.classList.remove('live'); if (!S.noRecognition) talk.innerHTML = `${icon('mic')} Speak again`; },
+        onEnd: () => { if (rec !== me) return; rec = null; talk.classList.remove('live'); talk.innerHTML = idleLabel(); },
       });
+      note('start sent');
     } catch (e) {
-      rec = null;
+      rec = null; note('start failed: ' + (e && (e.name || e.message) || e));
       toRecording('This device did not allow speech recognition. I switched to recording your voice.');
     }
   }
@@ -543,6 +567,7 @@ route(/^#\/falar\/(\w+)\/(\d+)$/, (id, nStr) => {
   }
   async function record() {
     if (mediaRec && mediaRec.state === 'recording') { mediaRec.stop(); return; }
+    note('recording');
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') { live.textContent = 'This device does not allow recording here.'; return; }
     try {
       player.pause();
@@ -550,13 +575,14 @@ route(/^#\/falar\/(\w+)\/(\d+)$/, (id, nStr) => {
       const chunks = []; mediaRec = new MediaRecorder(stream);
       mediaRec.ondataavailable = (e) => chunks.push(e.data);
       mediaRec.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop()); talk.classList.remove('live'); talk.innerHTML = `${icon('mic')} Record again`;
+        stream.getTracks().forEach((t) => t.stop()); talk.classList.remove('live'); talk.innerHTML = idleLabel();
         const url = URL.createObjectURL(new Blob(chunks, { type: mediaRec.mimeType }));
         out.innerHTML = `<section class="card"><h3>Compare</h3><p class="muted">Listen to your voice, then to the model. Pay attention to word endings, “th” and “-ed”.</p><audio controls src="${url}" style="width:100%"></audio><div class="grid2" style="margin-top:10px"><button class="btn" id="m1">${icon('ear')} Model</button><button class="btn" id="m2">${icon('slow')} Model slow</button></div></section>`;
         $('#m1').onclick = () => playUnit(l, i, false); $('#m2').onclick = () => playUnit(l, i, true);
         if (best[i] === undefined) best[i] = 0; day().said++; save(); addXP(2, 'practiced');
       };
-      mediaRec.start(); talk.classList.add('live'); talk.innerHTML = `${icon('mic')} Recording... tap to stop`;
+      mediaRec.start(); talk.classList.add('live'); talk.innerHTML = `${icon('mic')} Recording... let go when done`;
+      if (!holding) mediaRec.stop(); // let go before the microphone opened
     } catch { live.textContent = 'The microphone was not allowed.'; }
   }
   return 'falar';
