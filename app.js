@@ -240,10 +240,21 @@ route(/^#\/hoje$/, () => {
     <div class="row between"><div><div class="tiny">AULA DE HOJE</div><h2 style="margin:2px 0">${esc(l.label)} · ${esc(l.title)}</h2><div class="muted" style="font-size:14px">${esc(l.theme)} · Murphy ${esc(l.murphy)}</div></div></div>
     <div class="bar green" style="margin:12px 0 4px"><i style="width:${Math.round(100 * done / items.length)}%"></i></div>
     <ul class="mission">${items.map(([ok, t, s, href]) => `<li><span class="chk ${ok ? 'on' : ''}">${ok ? icon('check') : ''}</span><a href="${href}"><div>${t}</div><div class="sub">${s}</div></a>${icon('next', 'style="width:18px;height:18px;color:var(--mute)"')}</li>`).join('')}</ul>
+    <button class="btn ${done === items.length ? 'gold' : ''} block" id="report" style="margin-top:12px">${icon('copy')} Concluí a aula: avisar o Tenente</button>
     <label class="switch" style="margin-top:12px"><input type="checkbox" id="minimal" ${min ? 'checked' : ''}><div><b>Dia difícil</b><div class="tiny">Mínimo: copiar 5 linhas + exercícios 1 a 4. Nunca zero.</div></div></label>
   </section>
   <a class="btn block" href="#/ajustes">${icon('gear')} Baixar para usar sem internet e outros ajustes</a>`;
   $('#minimal').onchange = (e) => { S.minimal = e.target.checked; save(); go(); };
+  $('#report').onclick = () => {
+    const ex = S.ex[l.id];
+    const txt = [`Tenente Albu, concluí a aula ${l.label}: ${l.title}.`,
+      `Linhas copiadas: ${lDone} de ${nLines}.`,
+      `Exercícios no app: ${ex ? `${ex.right} de ${ex.total} certos` : 'feitos no caderno'}.`,
+      `Frases faladas hoje: ${d.said}. Revisão pendente: ${due} cartões.`,
+      S.ch[l.id] ? `Challenge:\n${S.ch[l.id]}` : 'Challenge: ainda não escrito.',
+      min ? 'Hoje foi dia difícil: fiz o mínimo.' : ''].filter(Boolean).join('\n');
+    copyText(txt).then(() => toast('Copiado. Cole no chat do Tenente.'));
+  };
   return 'hoje';
 });
 
@@ -653,10 +664,16 @@ async function start() {
   } catch {
     view.innerHTML = '<p class="card">Não consegui carregar as aulas. Abra o app uma vez com internet.</p>'; return;
   }
-  if (!S.current || !lesson(S.current)) { S.current = C.lessons[C.lessons.length - 1].id; save(); }
+  const latest = C.latest || C.lessons[C.lessons.length - 1].id;
+  let novaAula = false;
+  if (S.seenLatest && S.seenLatest !== latest && lesson(latest)) { S.current = latest; novaAula = true; }
+  S.seenLatest = latest;
+  if (!S.current || !lesson(S.current)) S.current = latest;
+  save();
   paintChip();
   window.addEventListener('hashchange', go);
   go();
+  if (novaAula) toast('Aula nova do Tenente: ' + currentLesson().label);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 start();

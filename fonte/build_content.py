@@ -6,7 +6,7 @@ lessons = load('lessons.json')
 cards = load('cards.json')
 tests = load('tests.json')
 
-out = {'version': 1, 'lessons': [], 'cards': [], 'tests': {}}
+out = {'version': 1, 'latest': lessons[-1]['id'], 'lessons': [], 'cards': [], 'tests': {}}
 for l in lessons:
     meta_p = os.path.join(APP, 'audio', l['id'], 'meta.json')
     meta = json.load(open(meta_p)) if os.path.exists(meta_p) else None

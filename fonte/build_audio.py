@@ -7,7 +7,13 @@ from kokoro_onnx import Kokoro
 from common import load, units, tts_text, APP
 
 VOICE = 'af_heart'
-K = Kokoro('/home/user/voices/kokoro-v1.0.int8.onnx', '/home/user/voices/voices-v1.0.bin')
+VOICES = os.environ.get('KOKORO_DIR', os.path.expanduser('~/voices'))
+_REL = 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/'
+os.makedirs(VOICES, exist_ok=True)
+for _f in ('kokoro-v1.0.int8.onnx', 'voices-v1.0.bin'):
+    if not os.path.exists(os.path.join(VOICES, _f)):
+        subprocess.run(['curl', '-sSfL', '-o', os.path.join(VOICES, _f), _REL + _f], check=True)
+K = Kokoro(os.path.join(VOICES, 'kokoro-v1.0.int8.onnx'), os.path.join(VOICES, 'voices-v1.0.bin'))
 NORMAL, SLOW = 0.95, 0.72
 
 

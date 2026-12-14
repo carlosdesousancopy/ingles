@@ -1,7 +1,8 @@
 import json, re, os, textwrap
 
 SRC = os.path.dirname(os.path.abspath(__file__))
-APP = os.path.join(os.path.dirname(SRC), 'app')
+_up = os.path.dirname(SRC)
+APP = os.environ.get('INGLES_APP') or (os.path.join(_up, 'app') if os.path.isdir(os.path.join(_up, 'app')) else _up)
 
 ABBR = ('Dr.', 'Mr.', 'Mrs.', 'St.', 'Lt.', 'a.m.', 'p.m.')
 
