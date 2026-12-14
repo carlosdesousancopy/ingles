@@ -147,3 +147,5 @@ input[type=text]{width:100%;min-height:48px;border-radius:14px;border:1px solid 
 .sec-title{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--gold2);font-weight:800;margin:18px 4px 8px}
 hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 @media (min-width:640px){.reading{font-size:21px}}
+.dict{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:8px}
+.dict.main{border-top:none;padding:12px;border-radius:14px;background:rgba(245,185,66,.08);border:1px solid rgba(245,185,66,.35)}

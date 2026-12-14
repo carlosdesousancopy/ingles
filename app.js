@@ -463,7 +463,7 @@ route(/^#\/linhas\/(\w+)$/, (id) => {
 route(/^#\/falar$/, () => {
   head('Speak');
   const ok = Speech.supported();
-  view.innerHTML = `<section class="card"><h3>How it works</h3><p class="muted" style="margin:0">Listen to the sentence, then <b>hold the red button</b> while you repeat it out loud, and let go when you finish. Words turn <span style="color:var(--green)">green</span> when they were understood, <span style="color:var(--amber)">yellow</span> when they were close and <span style="color:var(--red)">red</span> when they were not understood. Then you get tips.</p>
+  view.innerHTML = `<section class="card"><h3>How it works</h3><p class="muted" style="margin:0">Listen to the sentence, then <b>hold the red button</b> while you repeat it out loud, and let go when you finish. Words turn <span style="color:var(--green)">green</span> when they were understood, <span style="color:var(--amber)">yellow</span> when they were close and <span style="color:var(--red)">red</span> when they were not understood. Then you get tips. <b>In the app on the Home Screen</b>, use the keyboard dictation box under the sentence: tap it, tap the microphone on the keyboard and say the sentence.</p>
   <p class="tiny" style="margin-bottom:0">Recognition shows which words were understood. It does not measure each sound exactly, so use the tips and the slow audio as a guide.${ok ? '' : ' <b>This device does not offer speech recognition here:</b> you can record your voice and compare it with the audio.'}</p></section>
   <div class="list">${C.lessons.slice().reverse().map((l) => {
     const s = S.said[l.id] || {}; const n = Object.keys(s).length;
@@ -487,6 +487,11 @@ route(/^#\/falar\/(\w+)\/(\d+)$/, (id, nStr) => {
     <button class="btn rec block hold" id="talk" style="margin-top:10px;min-height:64px">${icon('mic')} Hold to speak</button>
     <div id="live" class="heard" style="min-height:22px;margin-top:8px;text-align:center"></div>
     <div id="diag" class="tiny" style="text-align:center;opacity:.7;margin-top:4px"></div>
+    <div class="dict" id="dictbox">
+      <div class="tiny" id="dicthint"><b>Or use the keyboard dictation:</b> tap the box, then tap the microphone on the keyboard and say the sentence. Set the keyboard to English first (globe key).</div>
+      <input type="text" id="dict" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" inputmode="text" lang="en" placeholder="Tap here, then the keyboard mic">
+      <button class="btn gold block" id="dcheck">Check what I said</button>
+    </div>
   </section>
   <div id="out"></div>
   <div class="grid2"><a class="btn" href="#/falar/${l.id}/${Math.max(1, n - 1)}">Previous</a><a class="btn gold" href="#/falar/${l.id}/${Math.min(l.units.length, n + 1)}">Next ${icon('next')}</a></div>`;
@@ -497,6 +502,20 @@ route(/^#\/falar\/(\w+)\/(\d+)$/, (id, nStr) => {
   const useRecognition = () => Speech.supported() && !S.noRecognition;
   const idleLabel = () => (useRecognition() ? `${icon('mic')} Hold to speak` : `${icon('mic')} Hold to record`);
   talk.innerHTML = idleLabel();
+  // Keyboard dictation: works in the home-screen app, where the iPhone blocks speech recognition.
+  const dict = $('#dict'), dbox = $('#dictbox');
+  const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  if (standalone || !useRecognition()) dbox.classList.add('main');
+  const checkDict = () => {
+    const t = dict.value.trim();
+    if (!t) { dict.focus(); live.textContent = 'The box is empty. Tap it, then the microphone on the keyboard, and say the sentence.'; return; }
+    dict.blur(); player.pause();
+    showResult(Speech.check(target, [t]));
+    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  $('#dcheck').onclick = checkDict;
+  dict.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); checkDict(); } });
+  dict.addEventListener('focus', () => { out.innerHTML = ''; live.textContent = ''; });
   // Hold the button while speaking, let go when finished.
   let holding = false, downAt = 0, steps = [], shortTap = false;
   const HOLD_MSG = 'Keep holding the button while you say the sentence, and let go when you finish.';
@@ -521,7 +540,7 @@ route(/^#\/falar\/(\w+)\/(\d+)$/, (id, nStr) => {
 
   function toRecording(msg) {
     S.noRecognition = true; save();
-    live.innerHTML = msg;
+    live.innerHTML = msg; dbox.classList.add('main');
     talk.classList.remove('live'); talk.innerHTML = idleLabel();
   }
   function recognize() {
@@ -538,7 +557,7 @@ route(/^#\/falar\/(\w+)\/(\d+)$/, (id, nStr) => {
         onFinal: (alts) => showResult(Speech.check(target, alts)),
         onError: (err) => {
           if (err === 'no-speech') live.textContent = shortTap ? HOLD_MSG : "I didn't hear anything. Hold the button, wait half a second, say the whole sentence, then let go.";
-          else if (err === 'service-not-allowed') toRecording('Speech recognition does not work in this mode on the iPhone. I switched to recording your voice so you can compare it with the model. (It may work in normal Safari.)');
+          else if (err === 'service-not-allowed') toRecording('Speech recognition does not work in this mode on the iPhone. To see what you said, use the keyboard dictation box below. The red button now records your voice so you can compare it with the model.');
           else if (err === 'not-allowed') live.innerHTML = 'The microphone or speech recognition is not allowed. On the iPhone: Settings > Apps > Safari > Microphone, and Settings > Privacy & Security > Speech Recognition.';
           else if (err === 'audio-capture') live.textContent = 'The microphone is busy or not available. Close other apps that use it and try again.';
           else if (err === 'network') live.textContent = 'Speech recognition needs internet. Check your connection and try again.';
@@ -549,7 +568,7 @@ route(/^#\/falar\/(\w+)\/(\d+)$/, (id, nStr) => {
       note('start sent');
     } catch (e) {
       rec = null; note('start failed: ' + (e && (e.name || e.message) || e));
-      toRecording('This device did not allow speech recognition. I switched to recording your voice.');
+      toRecording('This device did not allow speech recognition. Use the keyboard dictation box below to see what you said. The red button now records your voice.');
     }
   }
   function showResult(r) {
