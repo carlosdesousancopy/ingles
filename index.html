@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inglês</title>
+<meta name="theme-color" content="#0b1020">
+<meta name="description" content="Aulas, linhas para copiar, pronúncia e revisão de inglês, em um app só.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Inglês">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header id="top"><button id="back" class="icon-btn" aria-label="Voltar" hidden></button><h1 id="title">Inglês</h1><div id="xpchip"></div></header>
+<main id="view" tabindex="-1"></main>
+<div id="mini" hidden></div>
+<nav id="tabs" aria-label="Seções">
+  <a href="#/hoje" data-tab="hoje"><i data-ic="home"></i><span>Hoje</span></a>
+  <a href="#/aulas" data-tab="aulas"><i data-ic="book"></i><span>Aulas</span></a>
+  <a href="#/linhas" data-tab="linhas"><i data-ic="pen"></i><span>Linhas</span></a>
+  <a href="#/falar" data-tab="falar"><i data-ic="mic"></i><span>Falar</span></a>
+  <a href="#/revisao" data-tab="revisao"><i data-ic="cards"></i><span>Revisão</span></a>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<audio id="player" preload="none" playsinline></audio>
+<script src="speech.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

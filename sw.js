@@ -1,0 +1,44 @@
+// Guarda o app no aparelho para funcionar sem internet.
+const VERSION = 'ingles-v1';
+const MEDIA = 'ingles-media-v1'; // áudios e PDFs, guardados quando usados ou com "Baixar tudo"
+const KEEP = [VERSION, MEDIA];
+const ASSETS = ['./', './index.html', './styles.css', './app.js', './speech.js', './data/content.json', './manifest.webmanifest',
+  './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('ingles') && !KEEP.includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  const req = e.request; const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (!url.pathname.startsWith(new URL('./', self.registration.scope).pathname)) return;
+  const media = /\/(audio|pdf)\//.test(url.pathname);
+  // Áudio com Range (Safari pede pedaços): serve do cache se tiver o arquivo inteiro, senão vai à rede.
+  if (media && req.headers.get('range')) {
+    e.respondWith((async () => {
+      const hit = await caches.open(MEDIA).then((c) => c.match(url.pathname));
+      if (!hit) return fetch(req);
+      const buf = await hit.arrayBuffer(); const m = /bytes=(\d+)-(\d*)/.exec(req.headers.get('range'));
+      const start = +m[1], end = m[2] ? +m[2] : buf.byteLength - 1;
+      return new Response(buf.slice(start, end + 1), { status: 206, headers: { 'Content-Type': hit.headers.get('Content-Type') || 'audio/mpeg', 'Content-Range': `bytes ${start}-${end}/${buf.byteLength}`, 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' } });
+    })());
+    return;
+  }
+  e.respondWith((async () => {
+    const cache = await caches.open(media ? MEDIA : VERSION);
+    const key = media ? url.pathname : req;
+    // Conteúdo e páginas: tenta a rede primeiro (para pegar aulas novas), usa o guardado sem internet.
+    if (!media) {
+      try { const res = await fetch(req); if (res.ok) cache.put(req, res.clone()); return res; }
+      catch { return (await cache.match(req, { ignoreSearch: true })) || (req.mode === 'navigate' ? cache.match('./index.html') : Response.error()); }
+    }
+    const hit = await cache.match(key);
+    if (hit) return hit;
+    const res = await fetch(req);
+    if (res.ok && res.status === 200) cache.put(key, res.clone());
+    return res;
+  })());
+});
