@@ -1,5 +1,5 @@
-// Pronúncia: compara o que o reconhecedor de voz entendeu com a frase da aula, palavra por palavra.
-// O reconhecedor só diz quais palavras ele entendeu; ele não mede cada som com exatidão.
+// Pronunciation: compares what speech recognition heard with the lesson sentence, word by word.
+// Recognition only says which words it understood; it does not measure each sound exactly.
 (function (root) {
   const EXP = {
     "i'm": 'i am', "you're": 'you are', "he's": 'he is', "she's": 'she is', "it's": 'it is', "we're": 'we are',
@@ -145,29 +145,29 @@
   }
 
   const RULES = [
-    [(w) => /[^aeiou]ed$/.test(w) && w.length > 3, '<b>-ed no fim</b> (ex.: <i>{w}</i>): não diga o “e”. Depois de p, k, f, s, sh, ch soa /t/ (walked = WALKT). Depois de t ou d vira sílaba /id/ (wanted). Nos outros casos soa /d/ (warned = WORND).'],
-    [(w) => /th/.test(w), '<b>TH</b> (ex.: <i>{w}</i>): ponha a ponta da língua entre os dentes e solte o ar. Não troque por f, t ou d.'],
-    [(w) => /^h/.test(w) && !/^(hour|honest|honou?r)/.test(w), '<b>H no começo</b> (ex.: <i>{w}</i>): é um sopro, como o “r” de “rato” bem leve. Em inglês ele não é mudo.'],
-    [(w) => /tion$|sion$/.test(w), '<b>-tion</b> (ex.: <i>{w}</i>): soa “shun”. station = STEI-shun.'],
-    [(w) => /^(kn|wr)|mb$|gh/.test(w), '<b>Letra muda</b> (ex.: <i>{w}</i>): o k de “know”, o w de “write”, o b de “climb” e o gh de “night” não soam.'],
-    [(w) => /^r|[^aeiou]r/.test(w), '<b>R inglês</b> (ex.: <i>{w}</i>): enrole a língua para trás sem encostar no céu da boca. Não é o “rr” de “carro”.'],
-    [(w) => /^w/.test(w), '<b>W</b> (ex.: <i>{w}</i>): soa como um “u” rápido. would = UD, work = UÂRK.'],
-    [(w) => /[bdgkpt]$/.test(w) && w.length > 2, '<b>Termine na consoante</b> (ex.: <i>{w}</i>): não acrescente “i” no fim. “book”, não “buki”.'],
-    [(w) => /^[^aeiou]*i[^aeiou]+$/.test(w), '<b>I curto</b> (ex.: <i>{w}</i>): mais curto e aberto que o “i” do português. “live” é diferente de “leave”.'],
+    [(w) => /[^aeiou]ed$/.test(w) && w.length > 3, '<b>-ed ending</b> (e.g. <i>{w}</i>): don’t say the “e”. After p, k, f, s, sh, ch it sounds like /t/ (walked = WALKT). After t or d it is an extra syllable /id/ (wanted). Otherwise it sounds like /d/ (warned = WORND).'],
+    [(w) => /th/.test(w), '<b>TH</b> (e.g. <i>{w}</i>): put the tip of your tongue between your teeth and push air out. Don’t change it to f, t or d.'],
+    [(w) => /^h/.test(w) && !/^(hour|honest|honou?r)/.test(w), '<b>H at the start</b> (e.g. <i>{w}</i>): it is a soft breath of air, like the Portuguese “r” in “rato”, but lighter. In English it is not silent.'],
+    [(w) => /tion$|sion$/.test(w), '<b>-tion</b> (e.g. <i>{w}</i>): sounds like “shun”. station = STAY-shun.'],
+    [(w) => /^(kn|wr)|mb$|gh/.test(w), '<b>Silent letter</b> (e.g. <i>{w}</i>): the k in “know”, the w in “write”, the b in “climb” and the gh in “night” make no sound.'],
+    [(w) => /^r|[^aeiou]r/.test(w), '<b>English R</b> (e.g. <i>{w}</i>): curl your tongue back without touching the roof of your mouth. It is not the Portuguese “rr” in “carro”.'],
+    [(w) => /^w/.test(w), '<b>W</b> (e.g. <i>{w}</i>): sounds like a quick “oo”. would = WOOD, work = WURK.'],
+    [(w) => /[bdgkpt]$/.test(w) && w.length > 2, '<b>End on the consonant</b> (e.g. <i>{w}</i>): don’t add an “ee” sound at the end. “book”, not “booky”.'],
+    [(w) => /^[^aeiou]*i[^aeiou]+$/.test(w), '<b>Short I</b> (e.g. <i>{w}</i>): shorter and more open than the Portuguese “i”. “live” is different from “leave”.'],
   ];
 
-  // Dicas em português, a partir das palavras que falharam e das notas “Say it” da aula.
+  // Tips, from the words that failed and the lesson’s “Say it” note.
   function tips(words, sayNote) {
     const said = words.filter((w) => w.st === 'close' || (w.st === 'miss' && w.heard));
     const unheard = words.filter((w) => w.st === 'miss' && !w.heard);
     const bad = said.map((w) => w.w.replace(/'/g, ''));
     const out = [];
-    if (unheard.length >= 2) out.push('Algumas palavras não foram ouvidas (em vermelho, sem nada embaixo). Fale a frase inteira de uma vez, sem pausa longa, perto do microfone.');
+    if (unheard.length >= 2) out.push('Some words were not heard (red, with nothing under them). Say the whole sentence in one go, without a long pause, close to the microphone.');
     else if (unheard.length === 1) bad.push(unheard[0].w.replace(/'/g, ''));
     if (sayNote) {
       const low = sayNote.toLowerCase();
       const hit = bad.find((w) => w.length > 2 && low.includes(w));
-      if (hit) out.push('<b>Dica da aula:</b> ' + escapeHtml(sayNote));
+      if (hit) out.push('<b>Lesson tip:</b> ' + escapeHtml(sayNote));
     }
     const used = new Set();
     for (const w of bad) {
@@ -177,44 +177,62 @@
       }
       if (out.length >= 3) break;
     }
-    if (bad.length && !out.length) out.push('Ouça a frase no modo devagar e repita palavra por palavra, depois junte tudo.');
+    if (bad.length && !out.length) out.push('Listen to the sentence at slow speed and repeat it word by word, then put it all together.');
     return out;
   }
 
   function escapeHtml(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
-  // Reconhecimento de voz do navegador (Safari no iPhone tem, mas pode falhar no app da tela inicial).
+  // Browser speech recognition (Safari on iPhone has it, but it may fail in the home-screen app).
   function supported() { return !!(root.SpeechRecognition || root.webkitSpeechRecognition); }
 
-  function listen({ onInterim, onFinal, onError, onEnd }) {
+  // iOS Safari often never marks a result as final, keeps listening after you stop talking,
+  // or ends without a final result. So we keep the latest text, stop after a short silence,
+  // and judge once, with whatever was heard, when listening ends.
+  function listen({ onInterim, onFinal, onError, onEnd, silenceMs = 1600, maxMs = 15000 }) {
     const SR = root.SpeechRecognition || root.webkitSpeechRecognition;
     const rec = new SR();
     rec.lang = 'en-US';
     rec.interimResults = true;
     rec.maxAlternatives = 5;
     rec.continuous = false;
-    let done = false;
+    let finalAlts = null, last = '', judged = false, ended = false, quiet = null, errored = false;
+    // If Safari never sends 'end' after we stop it, finish on our own.
+    const nativeStop = rec.stop.bind(rec);
+    rec.stop = () => { try { nativeStop(); } catch (e) {} setTimeout(finish, 1500); };
+    const stop = () => rec.stop();
+    const maxT = setTimeout(stop, maxMs);
+    function judge() {
+      if (judged) return; judged = true;
+      clearTimeout(quiet); clearTimeout(maxT);
+      const alts = finalAlts || (last ? [last] : null);
+      if (alts && alts.some((a) => a.trim())) onFinal && onFinal(alts);
+      else if (!errored) onError && onError('no-speech');
+    }
     rec.onresult = (e) => {
+      let joined = '';
+      for (let k = 0; k < e.results.length; k++) joined += ' ' + e.results[k][0].transcript;
+      joined = joined.replace(/\s+/g, ' ').trim();
+      if (joined) last = joined;
       const r = e.results[e.results.length - 1];
       if (r.isFinal) {
-        done = true;
         const alts = [];
         for (let i = 0; i < r.length; i++) alts.push(r[i].transcript);
-        // Se veio em mais de um pedaço, junta os pedaços com a melhor alternativa
-        if (e.results.length > 1) {
-          let joined = '';
-          for (let k = 0; k < e.results.length; k++) joined += ' ' + e.results[k][0].transcript;
-          alts.unshift(joined.trim());
-        }
-        onFinal && onFinal(alts);
+        if (e.results.length > 1) alts.unshift(joined);
+        finalAlts = alts;
+        stop();
       } else {
-        let t = '';
-        for (let k = 0; k < e.results.length; k++) t += e.results[k][0].transcript;
-        onInterim && onInterim(t);
+        onInterim && onInterim(joined);
+        clearTimeout(quiet); quiet = setTimeout(stop, silenceMs);
       }
     };
-    rec.onerror = (e) => { onError && onError(e.error || 'erro'); };
-    rec.onend = () => { onEnd && onEnd(done); };
+    rec.onerror = (e) => {
+      const err = e.error || 'error';
+      if (err === 'no-speech' || err === 'aborted') return; // judged at the end with whatever was heard
+      errored = true; onError && onError(err);
+    };
+    function finish() { if (ended) return; ended = true; judge(); onEnd && onEnd(); }
+    rec.onend = finish;
     rec.start();
     return rec;
   }

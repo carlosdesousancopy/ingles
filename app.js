@@ -4,7 +4,7 @@ const KEY = 'ingles-v1';
 const $ = (s, el = document) => el.querySelector(s);
 const view = $('#view');
 const player = $('#player');
-let C = null; // conteúdo
+let C = null; // content
 let S = null; // progresso
 
 // ---------- ícones ----------
@@ -41,15 +41,15 @@ function today(d = new Date()) { return `${d.getFullYear()}-${pad(d.getMonth() +
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2200); }
 async function copyText(txt) {
-  try { await navigator.clipboard.writeText(txt); toast('Copiado'); }
-  catch { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('Copiado'); }
+  try { await navigator.clipboard.writeText(txt); toast('Copied'); }
+  catch { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('Copied'); }
 }
 
 // ---------- progresso ----------
 const RANKS = [
-  ['Recruta', 0], ['Soldado', 100], ['Cabo', 300], ['Terceiro-Sargento', 600], ['Segundo-Sargento', 1000],
-  ['Primeiro-Sargento', 1500], ['Subtenente', 2200], ['Aspirante', 3000], ['Segundo-Tenente', 4000],
-  ['Primeiro-Tenente', 5200], ['Capitão', 6600], ['Major', 8200],
+  ['Recruit', 0], ['Private', 100], ['Corporal', 300], ['Third Sergeant', 600], ['Second Sergeant', 1000],
+  ['First Sergeant', 1500], ['Warrant Officer', 2200], ['Officer Cadet', 3000], ['Second Lieutenant', 4000],
+  ['First Lieutenant', 5200], ['Captain', 6600], ['Major', 8200],
 ];
 function rankOf(xp) { let i = 0; while (i + 1 < RANKS.length && xp >= RANKS[i + 1][1]) i++; return i; }
 function insignia(i) {
@@ -91,7 +91,7 @@ function streak() {
 }
 function levelUp(i) {
   const el = document.createElement('div'); el.className = 'levelup';
-  el.innerHTML = `<div class="box"><div class="insignia" style="margin:0 auto 12px;width:80px;height:80px">${insignia(i)}</div><div class="tiny" style="color:var(--gold2);font-weight:800;letter-spacing:1px">PROMOÇÃO</div><h2 style="margin:6px 0 4px">${RANKS[i][0]}</h2><p class="muted">Bom trabalho. Continue assim.</p><button class="btn gold block">Continuar</button></div>`;
+  el.innerHTML = `<div class="box"><div class="insignia" style="margin:0 auto 12px;width:80px;height:80px">${insignia(i)}</div><div class="tiny" style="color:var(--gold2);font-weight:800;letter-spacing:1px">PROMOTION</div><h2 style="margin:6px 0 4px">${RANKS[i][0]}</h2><p class="muted">Good work. Keep it up.</p><button class="btn gold block">Continue</button></div>`;
   el.addEventListener('click', () => el.remove()); document.body.appendChild(el);
 }
 function paintChip() { const r = rankOf(S.xp); $('#xpchip').innerHTML = `${icon('star', 'style="width:14px;height:14px"')} ${S.xp} XP`; $('#xpchip').title = RANKS[r][0]; }
@@ -119,7 +119,10 @@ function answerOk(c, input) {
   return c.answer.some((a) => Speech.norm(a) === v);
 }
 
-// ---------- aula atual ----------
+// ---------- current lesson ----------
+// Labels come from the Lieutenant in Portuguese ("Dia 9", "Bloco 1 · Dia A"); show them in English.
+const tagLbl = (t) => String(t).replace(/\bBloco\b/g, 'Block').replace(/\bDia\b/g, 'Day');
+const lbl = (l) => tagLbl(l.label);
 function lesson(id) { return C.lessons.find((l) => l.id === id); }
 function currentLesson() { return lesson(S.current) || C.lessons[C.lessons.length - 1]; }
 function lessonCards(l) { return C.cards.filter((c) => l.tags.includes(c.tag)); }
@@ -132,13 +135,13 @@ const P = { lesson: null, mode: 'n', unit: null, rate: 1 };
 function setMedia(title) {
   if (!('mediaSession' in navigator)) return;
   try {
-    navigator.mediaSession.metadata = new MediaMetadata({ title, artist: 'Inglês · Tenente Albu', album: 'Aulas', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+    navigator.mediaSession.metadata = new MediaMetadata({ title, artist: 'English · Lieutenant Albu', album: 'Lessons', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
     navigator.mediaSession.setActionHandler('play', () => player.play());
     navigator.mediaSession.setActionHandler('pause', () => player.pause());
   } catch {}
 }
 function playFile(src, title) {
-  player.src = src; player.playbackRate = 1; player.play().catch(() => toast('Toque de novo para tocar'));
+  player.src = src; player.playbackRate = 1; player.play().catch(() => toast('Tap again to play'));
   setMedia(title);
 }
 function playLesson(l, mode) {
@@ -146,11 +149,11 @@ function playLesson(l, mode) {
   P.lesson = l.id; P.mode = mode; P.unit = null;
   if (same && player.paused) { player.play(); return; }
   if (same) { player.pause(); return; }
-  playFile(aud(l, mode === 'n' ? 'full.mp3' : 'lento.mp3'), `${l.label}: ${l.title}${mode === 's' ? ' (devagar)' : ''}`);
+  playFile(aud(l, mode === 'n' ? 'full.mp3' : 'lento.mp3'), `${lbl(l)}: ${l.title}${mode === 's' ? ' (slow)' : ''}`);
 }
 function playUnit(l, i, slow) {
   P.lesson = l.id; P.unit = i; P.mode = slow ? 's' : 'n';
-  playFile(aud(l, `u${u2(i)}${slow ? 's' : ''}.mp3`), `${l.label}: frase ${i + 1}`);
+  playFile(aud(l, `u${u2(i)}${slow ? 's' : ''}.mp3`), `${lbl(l)}: sentence ${i + 1}`);
 }
 function curUnitFromTime() {
   const l = lesson(P.lesson); if (!l || !l.meta) return -1;
@@ -169,7 +172,7 @@ player.addEventListener('timeupdate', () => {
 ['play', 'pause', 'ended'].forEach((ev) => player.addEventListener(ev, () => { paintPlayButtons(); paintMini(); if (ev !== 'play') document.querySelectorAll('.reading .u.cur').forEach((e) => e.classList.remove('cur')); }));
 function markListened(l) {
   const d = day(); if (d.listened.includes(l.id)) return;
-  d.listened.push(l.id); S.heardAudio[l.id] = true; save(); addXP(10, 'ouviu o texto');
+  d.listened.push(l.id); S.heardAudio[l.id] = true; save(); addXP(10, 'listened to the text');
 }
 function paintPlayButtons() {
   document.querySelectorAll('[data-play]').forEach((b) => {
@@ -182,7 +185,7 @@ function paintMini() {
   const onLessonPage = location.hash === `#/aula/${P.lesson}`;
   if (!l || P.unit !== null || player.paused && player.currentTime === 0 || onLessonPage || !player.src) { m.hidden = true; return; }
   m.hidden = false;
-  m.innerHTML = `<button class="play" style="width:40px;height:40px" id="mplay">${icon(player.paused ? 'play' : 'pause')}</button><div class="t">${esc(l.label)} · ${esc(l.title)}${P.mode === 's' ? ' · devagar' : ''}</div><a class="btn sm ghost" href="#/aula/${l.id}">Abrir</a>`;
+  m.innerHTML = `<button class="play" style="width:40px;height:40px" id="mplay">${icon(player.paused ? 'play' : 'pause')}</button><div class="t">${esc(lbl(l))} · ${esc(l.title)}${P.mode === 's' ? ' · slow' : ''}</div><a class="btn sm ghost" href="#/aula/${l.id}">Open</a>`;
   $('#mplay').onclick = () => (player.paused ? player.play() : player.pause());
 }
 
@@ -209,7 +212,7 @@ function head(title, backTo) {
 
 // HOJE
 route(/^#\/hoje$/, () => {
-  head('Inglês');
+  head('English');
   const r = rankOf(S.xp), nx = RANKS[r + 1];
   const pct = nx ? Math.round(100 * (S.xp - RANKS[r][1]) / (nx[1] - RANKS[r][1])) : 100;
   const l = currentLesson(), d = day();
@@ -218,123 +221,123 @@ route(/^#\/hoje$/, () => {
   const exTot = lessonCards(l).length;
   const min = S.minimal;
   const items = min ? [
-    [lDone >= 5, `Copiar 5 linhas`, `${Math.min(lDone, 5)} de 5`, `#/linhas/${l.id}`],
-    [d.ex >= 4, `Exercícios 1 a 4`, `${Math.min(d.ex, 4)} de 4 feitos hoje`, `#/exercicio/${l.id}`],
+    [lDone >= 5, `Copy 5 lines`, `${Math.min(lDone, 5)} of 5`, `#/linhas/${l.id}`],
+    [d.ex >= 4, `Exercises 1 to 4`, `${Math.min(d.ex, 4)} of 4 done today`, `#/exercicio/${l.id}`],
   ] : [
-    [d.listened.includes(l.id), 'Ouvir o texto inteiro', 'Normal ou devagar', `#/aula/${l.id}`],
-    [lDone >= nLines, `Copiar as ${nLines} linhas à mão`, `${lDone} de ${nLines}`, `#/linhas/${l.id}`],
-    [d.ex >= exTot && exTot > 0, 'Fazer os exercícios', `${Math.min(d.ex, exTot)} de ${exTot} hoje`, `#/exercicio/${l.id}`],
-    [d.said >= 5, 'Falar 5 frases em voz alta', `${Math.min(d.said, 5)} de 5`, `#/falar/${l.id}/1`],
-    [due === 0, 'Revisão do dia', due ? `${due} cartões esperando` : 'Nada pendente hoje', '#/revisao'],
-    [!!S.ch[l.id], 'Escrever o desafio', S.ch[l.id] ? 'Escrito' : 'Duas frases suas', `#/aula/${l.id}#desafio`],
+    [d.listened.includes(l.id), 'Listen to the whole text', 'Normal or slow', `#/aula/${l.id}`],
+    [lDone >= nLines, `Copy the ${nLines} lines by hand`, `${lDone} of ${nLines}`, `#/linhas/${l.id}`],
+    [d.ex >= exTot && exTot > 0, 'Do the exercises', `${Math.min(d.ex, exTot)} of ${exTot} today`, `#/exercicio/${l.id}`],
+    [d.said >= 5, 'Say 5 sentences out loud', `${Math.min(d.said, 5)} of 5`, `#/falar/${l.id}/1`],
+    [due === 0, 'Today\'s review', due ? `${due} cards waiting` : 'Nothing due today', '#/revisao'],
+    [!!S.ch[l.id], 'Write the challenge', S.ch[l.id] ? 'Written' : 'Two sentences of your own', `#/aula/${l.id}#desafio`],
   ];
   const done = items.filter((x) => x[0]).length;
-  const greet = (() => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; })();
+  const greet = (() => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; })();
   view.innerHTML = `
   <section class="hero">
     <div class="rank"><div class="insignia">${insignia(r)}</div><div class="grow"><div class="hi">${greet}</div><div class="rk">${RANKS[r][0]}</div>
-    <div class="bar"><i style="width:${pct}%"></i></div><div class="tiny" style="margin-top:4px">${nx ? `${S.xp} de ${nx[1]} XP para ${nx[0]}` : 'Posto máximo'}</div></div></div>
-    <div class="stats"><div class="stat"><b>${streak()}</b><span>dias seguidos</span></div><div class="stat"><b>${d.xp}</b><span>XP hoje</span></div><div class="stat"><b>${done}/${items.length}</b><span>missão</span></div></div>
+    <div class="bar"><i style="width:${pct}%"></i></div><div class="tiny" style="margin-top:4px">${nx ? `${S.xp} of ${nx[1]} XP to ${nx[0]}` : 'Highest rank'}</div></div></div>
+    <div class="stats"><div class="stat"><b>${streak()}</b><span>day streak</span></div><div class="stat"><b>${d.xp}</b><span>XP today</span></div><div class="stat"><b>${done}/${items.length}</b><span>mission</span></div></div>
   </section>
   <section class="card">
-    <div class="row between"><div><div class="tiny">AULA DE HOJE</div><h2 style="margin:2px 0">${esc(l.label)} · ${esc(l.title)}</h2><div class="muted" style="font-size:14px">${esc(l.theme)} · Murphy ${esc(l.murphy)}</div></div></div>
+    <div class="row between"><div><div class="tiny">TODAY'S LESSON</div><h2 style="margin:2px 0">${esc(lbl(l))} · ${esc(l.title)}</h2><div class="muted" style="font-size:14px">${esc(l.theme)} · Murphy ${esc(l.murphy)}</div></div></div>
     <div class="bar green" style="margin:12px 0 4px"><i style="width:${Math.round(100 * done / items.length)}%"></i></div>
     <ul class="mission">${items.map(([ok, t, s, href]) => `<li><span class="chk ${ok ? 'on' : ''}">${ok ? icon('check') : ''}</span><a href="${href}"><div>${t}</div><div class="sub">${s}</div></a>${icon('next', 'style="width:18px;height:18px;color:var(--mute)"')}</li>`).join('')}</ul>
-    <button class="btn ${done === items.length ? 'gold' : ''} block" id="report" style="margin-top:12px">${icon('copy')} Concluí a aula: avisar o Tenente</button>
-    <label class="switch" style="margin-top:12px"><input type="checkbox" id="minimal" ${min ? 'checked' : ''}><div><b>Dia difícil</b><div class="tiny">Mínimo: copiar 5 linhas + exercícios 1 a 4. Nunca zero.</div></div></label>
+    <button class="btn ${done === items.length ? 'gold' : ''} block" id="report" style="margin-top:12px">${icon('copy')} Lesson done: tell the Lieutenant</button>
+    <label class="switch" style="margin-top:12px"><input type="checkbox" id="minimal" ${min ? 'checked' : ''}><div><b>Hard day</b><div class="tiny">Minimum: copy 5 lines + exercises 1 to 4. Never zero.</div></div></label>
   </section>
-  <a class="btn block" href="#/ajustes">${icon('gear')} Baixar para usar sem internet e outros ajustes</a>`;
+  <a class="btn block" href="#/ajustes">${icon('gear')} Download for offline use and other settings</a>`;
   $('#minimal').onchange = (e) => { S.minimal = e.target.checked; save(); go(); };
   $('#report').onclick = () => {
     const ex = S.ex[l.id];
-    const txt = [`Tenente Albu, concluí a aula ${l.label}: ${l.title}.`,
-      `Linhas copiadas: ${lDone} de ${nLines}.`,
-      `Exercícios no app: ${ex ? `${ex.right} de ${ex.total} certos` : 'feitos no caderno'}.`,
-      `Frases faladas hoje: ${d.said}. Revisão pendente: ${due} cartões.`,
-      S.ch[l.id] ? `Challenge:\n${S.ch[l.id]}` : 'Challenge: ainda não escrito.',
-      min ? 'Hoje foi dia difícil: fiz o mínimo.' : ''].filter(Boolean).join('\n');
-    copyText(txt).then(() => toast('Copiado. Cole no chat do Tenente.'));
+    const txt = [`Lieutenant Albu, I finished lesson ${lbl(l)}: ${l.title}.`,
+      `Lines copied: ${lDone} of ${nLines}.`,
+      `Exercises in the app: ${ex ? `${ex.right} of ${ex.total} correct` : 'done in my notebook'}.`,
+      `Sentences spoken today: ${d.said}. Review due: ${due} cards.`,
+      S.ch[l.id] ? `Challenge:\n${S.ch[l.id]}` : 'Challenge: not written yet.',
+      min ? 'Today was a hard day: I did the minimum.' : ''].filter(Boolean).join('\n');
+    copyText(txt).then(() => toast('Copied. Paste it in the Lieutenant\'s chat.'));
   };
   return 'hoje';
 });
 
 // AULAS (lista, exercícios e testes)
 function seg(on) {
-  return `<div class="seg"><button data-h="#/aulas" class="${on === 'a' ? 'on' : ''}">Aulas</button><button data-h="#/exercicios" class="${on === 'e' ? 'on' : ''}">Exercícios</button><button data-h="#/testes" class="${on === 't' ? 'on' : ''}">Testes</button></div>`;
+  return `<div class="seg"><button data-h="#/aulas" class="${on === 'a' ? 'on' : ''}">Lessons</button><button data-h="#/exercicios" class="${on === 'e' ? 'on' : ''}">Exercises</button><button data-h="#/testes" class="${on === 't' ? 'on' : ''}">Tests</button></div>`;
 }
 function bindSeg() { view.querySelectorAll('.seg button[data-h]').forEach((b) => (b.onclick = () => { location.hash = b.dataset.h; })); }
 function lessonItem(l, href, sub) {
   const isCur = l.id === currentLesson().id;
-  return `<a class="item" href="${href}"><div class="badge">${esc(l.label.replace('Bloco 1 · ', 'B1 '))}</div><div class="grow"><div class="t">${esc(l.title)}</div><div class="s">${sub}</div></div>${isCur ? '<span class="pill a">hoje</span>' : ''}</a>`;
+  return `<a class="item" href="${href}"><div class="badge">${esc(lbl(l).replace('Block 1 · ', 'B1 '))}</div><div class="grow"><div class="t">${esc(l.title)}</div><div class="s">${sub}</div></div>${isCur ? '<span class="pill a">today</span>' : ''}</a>`;
 }
 route(/^#\/aulas$/, () => {
-  head('Aulas');
-  view.innerHTML = seg('a') + `<div class="list">${C.lessons.slice().reverse().map((l) => lessonItem(l, `#/aula/${l.id}`, `${esc(l.theme)} · Murphy ${esc(l.murphy)}${S.heardAudio[l.id] ? ' · ouvida' : ''}`)).join('')}</div>`;
+  head('Lessons');
+  view.innerHTML = seg('a') + `<div class="list">${C.lessons.slice().reverse().map((l) => lessonItem(l, `#/aula/${l.id}`, `${esc(l.theme)} · Murphy ${esc(l.murphy)}${S.heardAudio[l.id] ? ' · listened' : ''}`)).join('')}</div>`;
   bindSeg(); return 'aulas';
 });
 route(/^#\/exercicios$/, () => {
-  head('Exercícios');
-  view.innerHTML = seg('e') + `<p class="muted" style="margin:0 4px 12px">Os exercícios de cada aula do Tenente. Faça primeiro à mão no caderno, depois confira aqui.</p><div class="list">${C.lessons.slice().reverse().map((l) => {
+  head('Exercises');
+  view.innerHTML = seg('e') + `<p class="muted" style="margin:0 4px 12px">The exercises from each of the Lieutenant's lessons. Do them by hand in your notebook first, then check them here.</p><div class="list">${C.lessons.slice().reverse().map((l) => {
     const n = lessonCards(l).length; const best = S.ex[l.id];
-    return lessonItem(l, `#/exercicio/${l.id}`, `${n} exercícios${best ? ` · melhor: ${best.right} de ${best.total}` : ''}`);
+    return lessonItem(l, `#/exercicio/${l.id}`, `${n} exercises${best ? ` · best: ${best.right} of ${best.total}` : ''}`);
   }).join('')}</div>`;
   bindSeg(); return 'aulas';
 });
 route(/^#\/testes$/, () => {
-  head('Testes');
+  head('Tests');
   view.innerHTML = seg('t') + Object.entries(C.tests).map(([k, t]) => {
     const b = S.tests[k];
-    return `<a class="item" href="#/teste/${k}"><div class="badge">${t.qs.length}<br><small>questões</small></div><div class="grow"><div class="t">${esc(t.name)}</div><div class="s">${b ? `Melhor resultado: ${b.best} de ${t.qs.length}` : 'Ainda não feito'}</div></div></a>`;
-  }).join('') + `<div class="dl">${Object.entries(C.tests).map(([k, t]) => `<a href="pdf/teste-${k}.pdf" download="${esc(t.name)}.pdf">${icon('pdf')}<div>${esc(t.name)}<small>PDF com gabarito</small></div></a>`).join('')}</div>`;
+    return `<a class="item" href="#/teste/${k}"><div class="badge">${t.qs.length}<br><small>questions</small></div><div class="grow"><div class="t">${esc(t.name)}</div><div class="s">${b ? `Best score: ${b.best} of ${t.qs.length}` : 'Not taken yet'}</div></div></a>`;
+  }).join('') + `<div class="dl">${Object.entries(C.tests).map(([k, t]) => `<a href="pdf/teste-${k}.pdf" download="${esc(t.name)}.pdf">${icon('pdf')}<div>${esc(t.name)}<small>PDF with answer key</small></div></a>`).join('')}</div>`;
   bindSeg(); return 'aulas';
 });
 
 // AULA
 route(/^#\/aula\/(\w+)(?:#(\w+))?$/, (id, anchor) => {
   const l = lesson(id); if (!l) { location.hash = '#/aulas'; return; }
-  head(l.label, '#/aulas');
+  head(lbl(l), '#/aulas');
   const units = l.units.map(([u], i) => `<span class="u" data-i="${i}">${esc(u)}</span>`).join(' ');
   const hasAudio = !!l.meta;
   view.innerHTML = `
   <section class="card">
     <div class="tiny">${esc(l.theme).toUpperCase()} · MURPHY ${esc(l.murphy).toUpperCase()}</div>
     <h2 style="margin:4px 0 6px">${esc(l.title)}</h2>
-    ${l.id === currentLesson().id ? '<span class="pill a">Aula de hoje</span>' : `<button class="btn sm" id="setcur">Estudar esta hoje</button>`}
+    ${l.id === currentLesson().id ? '<span class="pill a">Today\'s lesson</span>' : `<button class="btn sm" id="setcur">Study this one today</button>`}
   </section>
-  ${l.steps.length ? `<section class="card"><h3>Ordem do dia</h3><ol style="margin:0;padding-left:20px">${l.steps.map((s) => `<li style="margin:6px 0">${s}</li>`).join('')}</ol></section>` : ''}
+  ${l.steps.length ? `<section class="card"><h3>Today's orders</h3><ol style="margin:0;padding-left:20px">${l.steps.map((s) => `<li style="margin:6px 0">${s}</li>`).join('')}</ol></section>` : ''}
   <section class="card">
-    ${hasAudio ? `<div class="player"><button class="play" data-play="n" data-l="${l.id}" aria-label="Tocar normal"></button><div class="prog"><div class="bar"><i id="pbar" style="width:0"></i></div><div class="tiny" style="margin-top:6px">Toque numa frase para ouvir só ela</div></div>
-      <div class="speed"><button class="btn sm" data-play="s" data-l="${l.id}" aria-label="Tocar devagar"></button><span class="tiny" style="align-self:center">devagar</span></div></div><hr>` : '<p class="tiny">Áudio desta aula ainda não foi gerado.</p>'}
+    ${hasAudio ? `<div class="player"><button class="play" data-play="n" data-l="${l.id}" aria-label="Play normal"></button><div class="prog"><div class="bar"><i id="pbar" style="width:0"></i></div><div class="tiny" style="margin-top:6px">Tap a sentence to hear just that one</div></div>
+      <div class="speed"><button class="btn sm" data-play="s" data-l="${l.id}" aria-label="Play slow"></button><span class="tiny" style="align-self:center">slow</span></div></div><hr>` : '<p class="tiny">The audio for this lesson has not been made yet.</p>'}
     <div class="reading">${units}</div>
   </section>
-  <div class="sec-title">Palavras</div>
-  <section class="card vocab">${l.vocab.map(([w, m], i) => `<div class="v"><button class="icon-btn" data-w="${i}" aria-label="Ouvir ${esc(w)}">${icon('ear')}</button><b>${esc(w)}</b><span>${esc(m)}</span></div>`).join('')}</section>
+  <div class="sec-title">Words</div>
+  <section class="card vocab">${l.vocab.map(([w, m], i) => `<div class="v"><button class="icon-btn" data-w="${i}" aria-label="Listen to ${esc(w)}">${icon('ear')}</button><b>${esc(w)}</b><span>${esc(m)}</span></div>`).join('')}</section>
   <div class="say"><b>Say it:</b> ${esc(l.say)}</div>
-  <div class="sec-title">Gramática</div>
+  <div class="sec-title">Grammar</div>
   <section class="card gram">${l.gram}</section>
-  <div class="sec-title" id="desafio">Desafio</div>
+  <div class="sec-title" id="desafio">Challenge</div>
   <section class="card">
     <p style="margin-top:0">${l.ch}</p>
     <textarea id="chtext" placeholder="Write here...">${esc(S.ch[l.id] || '')}</textarea>
-    <div class="row wrap" style="margin-top:10px"><button class="btn gold grow" id="chsave">Salvar</button><button class="btn grow" id="chcopy">${icon('copy')} Copiar para o Tenente</button></div>
+    <div class="row wrap" style="margin-top:10px"><button class="btn gold grow" id="chsave">Save</button><button class="btn grow" id="chcopy">${icon('copy')} Copy for the Lieutenant</button></div>
   </section>
-  <div class="grid2" style="margin-bottom:14px"><a class="btn" href="#/linhas/${l.id}">${icon('pen')} Linhas</a><a class="btn" href="#/exercicio/${l.id}">${icon('book')} Exercícios</a><a class="btn" href="#/falar/${l.id}/1">${icon('mic')} Falar</a><a class="btn" href="#/revisao">${icon('cards')} Revisão</a></div>
-  <div class="sec-title">Baixar</div>
+  <div class="grid2" style="margin-bottom:14px"><a class="btn" href="#/linhas/${l.id}">${icon('pen')} Lines</a><a class="btn" href="#/exercicio/${l.id}">${icon('book')} Exercises</a><a class="btn" href="#/falar/${l.id}/1">${icon('mic')} Speak</a><a class="btn" href="#/revisao">${icon('cards')} Review</a></div>
+  <div class="sec-title">Download</div>
   <div class="dl">
-    <a href="pdf/${l.id}-aula.pdf" download="${esc(l.label)} - aula.pdf">${icon('pdf')}<div>Aula em PDF<small>texto, gramática, exercícios</small></div></a>
-    <a href="pdf/${l.id}-linhas.pdf" download="${esc(l.label)} - linhas.pdf">${icon('pen')}<div>Linhas em PDF<small>para copiar à mão</small></div></a>
-    ${hasAudio ? `<a href="${aud(l, 'full.mp3')}" download="${esc(l.label)} - texto.mp3">${icon('music')}<div>Áudio MP3<small>velocidade normal</small></div></a>
-    <a href="${aud(l, 'lento.mp3')}" download="${esc(l.label)} - texto devagar.mp3">${icon('slow')}<div>Áudio MP3<small>devagar</small></div></a>` : ''}
+    <a href="pdf/${l.id}-aula.pdf" download="${esc(lbl(l))} - lesson.pdf">${icon('pdf')}<div>Lesson PDF<small>text, grammar, exercises</small></div></a>
+    <a href="pdf/${l.id}-linhas.pdf" download="${esc(lbl(l))} - lines.pdf">${icon('pen')}<div>Lines PDF<small>to copy by hand</small></div></a>
+    ${hasAudio ? `<a href="${aud(l, 'full.mp3')}" download="${esc(lbl(l))} - text.mp3">${icon('music')}<div>MP3 audio<small>normal speed</small></div></a>
+    <a href="${aud(l, 'lento.mp3')}" download="${esc(lbl(l))} - text slow.mp3">${icon('slow')}<div>MP3 audio<small>slow</small></div></a>` : ''}
   </div>`;
-  const sc = $('#setcur'); if (sc) sc.onclick = () => { S.current = l.id; save(); toast('Esta é a aula de hoje'); go(); };
+  const sc = $('#setcur'); if (sc) sc.onclick = () => { S.current = l.id; save(); toast('This is today\'s lesson'); go(); };
   view.querySelectorAll('[data-play]').forEach((b) => (b.onclick = () => playLesson(l, b.dataset.play)));
   if (hasAudio) view.querySelectorAll('.reading .u').forEach((s) => (s.onclick = () => { playUnit(l, +s.dataset.i, P.mode === 's'); document.querySelectorAll('.reading .u').forEach((e) => e.classList.toggle('cur', e === s)); }));
   view.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => { P.unit = -1; P.lesson = l.id; playFile(aud(l, `w${u2(+b.dataset.w)}.mp3`), l.vocab[+b.dataset.w][0]); }));
   $('#chsave').onclick = () => {
     const v = $('#chtext').value.trim(); const had = !!S.ch[l.id]; S.ch[l.id] = v; save();
-    if (v && !had) { day().ch = true; addXP(10, 'desafio escrito'); } else toast('Salvo');
+    if (v && !had) { day().ch = true; addXP(10, 'challenge written'); } else toast('Saved');
   };
-  $('#chcopy').onclick = () => { const v = $('#chtext').value.trim(); if (!v) return toast('Escreva primeiro'); copyText(`${l.label} - Challenge\n${v}`); };
+  $('#chcopy').onclick = () => { const v = $('#chtext').value.trim(); if (!v) return toast('Write it first'); copyText(`${lbl(l)} - Challenge\n${v}`); };
   if (anchor) setTimeout(() => document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth' }), 50);
   return 'aulas';
 });
@@ -342,19 +345,19 @@ route(/^#\/aula\/(\w+)(?:#(\w+))?$/, (id, anchor) => {
 // EXERCÍCIOS de uma aula
 route(/^#\/exercicio\/(\w+)$/, (id) => {
   const l = lesson(id); if (!l) { location.hash = '#/exercicios'; return; }
-  head(`Exercícios · ${l.label}`, `#/exercicios`);
+  head(`Exercises · ${lbl(l)}`, `#/exercicios`);
   const list = lessonCards(l); let i = 0; const res = [];
-  if (!list.length) { view.innerHTML = '<p class="muted">Esta aula não tem exercícios no app.</p>'; return 'aulas'; }
+  if (!list.length) { view.innerHTML = '<p class="muted">This lesson has no exercises in the app.</p>'; return 'aulas'; }
   function show() {
     if (i >= list.length) return finish();
     const c = list[i];
-    view.innerHTML = `<div class="row between tiny" style="margin-bottom:8px"><span>${i + 1} de ${list.length}</span><span>${res.filter((r) => r.ok).length} certos</span></div>
+    view.innerHTML = `<div class="row between tiny" style="margin-bottom:8px"><span>${i + 1} of ${list.length}</span><span>${res.filter((r) => r.ok).length} correct</span></div>
     <div class="bar green" style="margin-bottom:14px"><i style="width:${Math.round(100 * i / list.length)}%"></i></div>
     <section class="card flash">${md(c.front)}<div id="back"></div></section>
     <div id="ctl"></div>`;
     const ctl = $('#ctl');
     if (c.answer) {
-      ctl.innerHTML = `<input type="text" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Sua resposta"><div class="row" style="margin-top:10px"><button class="btn gold grow" id="ok">Verificar</button><button class="btn" id="skip">Não sei</button></div>`;
+      ctl.innerHTML = `<input type="text" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Your answer"><div class="row" style="margin-top:10px"><button class="btn gold grow" id="ok">Check</button><button class="btn" id="skip">I don't know</button></div>`;
       const ans = $('#ans'); ans.focus();
       const verify = (given) => {
         const ok = given === null ? false : answerOk(c, given);
@@ -363,7 +366,7 @@ route(/^#\/exercicio\/(\w+)$/, (id) => {
       $('#ok').onclick = () => verify(ans.value); ans.onkeydown = (e) => { if (e.key === 'Enter') verify(ans.value); };
       $('#skip').onclick = () => verify(null);
     } else {
-      ctl.innerHTML = `<button class="btn gold block" id="show">Mostrar resposta</button>`;
+      ctl.innerHTML = `<button class="btn gold block" id="show">Show answer</button>`;
       $('#show').onclick = () => reveal(c, null, '');
     }
   }
@@ -371,11 +374,11 @@ route(/^#\/exercicio\/(\w+)$/, (id) => {
     $('#back').innerHTML = `<div class="back">${md(c.back)}</div>`;
     const ctl = $('#ctl');
     if (ok === null) {
-      ctl.innerHTML = `<p class="muted" style="text-align:center">Compare com o que você escreveu no caderno.</p><div class="grid2"><button class="btn" id="no">Errei</button><button class="btn gold" id="yes">Acertei</button></div>`;
+      ctl.innerHTML = `<p class="muted" style="text-align:center">Compare it with what you wrote in your notebook.</p><div class="grid2"><button class="btn" id="no">I got it wrong</button><button class="btn gold" id="yes">I got it right</button></div>`;
       $('#yes').onclick = () => record(c, true, given); $('#no').onclick = () => record(c, false, given);
     } else {
-      ctl.innerHTML = `<div class="result ${ok ? 'good' : 'bad'}">${ok ? '<b>Certo.</b>' : `<b>Não foi dessa vez.</b>${given ? ` Você escreveu: <i>${esc(given)}</i>` : ''}`}</div>
-      <div class="row" style="margin-top:10px">${ok ? '' : '<button class="btn" id="fix">Na verdade acertei</button>'}<button class="btn gold grow" id="nx">Próximo</button></div>`;
+      ctl.innerHTML = `<div class="result ${ok ? 'good' : 'bad'}">${ok ? '<b>Correct.</b>' : `<b>Not this time.</b>${given ? ` You wrote: <i>${esc(given)}</i>` : ''}`}</div>
+      <div class="row" style="margin-top:10px">${ok ? '' : '<button class="btn" id="fix">Actually, I got it right</button>'}<button class="btn gold grow" id="nx">Next</button></div>`;
       $('#nx').onclick = () => record(c, ok, given);
       const f = $('#fix'); if (f) f.onclick = () => record(c, true, given);
     }
@@ -386,10 +389,10 @@ route(/^#\/exercicio\/(\w+)$/, (id) => {
   function finish() {
     const right = res.filter((r) => r.ok).length;
     const best = S.ex[l.id]; if (!best || right > best.right) S.ex[l.id] = { right, total: list.length }; save();
-    const txt = `${l.label} - Exercises\n` + res.map((r, k) => `${k + 1}. ${r.c.front.replace(/\*/g, '')}\n   ${r.given || '(feito no caderno)'} ${r.ok ? '✔' : '✘'}`).join('\n');
-    view.innerHTML = `<section class="card" style="text-align:center"><div class="score">${right}/${list.length}</div><p class="muted">${right === list.length ? 'Tudo certo. Excelente.' : right >= list.length * 0.7 ? 'Muito bom. Revise os que errou.' : 'Vamos revisar com calma e tentar de novo.'}</p></section>
-    <section class="card">${res.map((r, k) => `<div style="padding:8px 0;border-top:1px solid var(--line)"><span class="pill ${r.ok ? 'g' : ''}">${r.ok ? 'certo' : 'revisar'}</span> ${md(r.c.front)}<div class="tiny" style="margin-top:4px">${md(r.c.back)}</div></div>`).join('')}</section>
-    <div class="grid2"><button class="btn" id="again">Fazer de novo</button><button class="btn gold" id="cp">${icon('copy')} Copiar para o Tenente</button></div>`;
+    const txt = `${lbl(l)} - Exercises\n` + res.map((r, k) => `${k + 1}. ${r.c.front.replace(/\*/g, '')}\n   ${r.given || '(done in my notebook)'} ${r.ok ? '✔' : '✘'}`).join('\n');
+    view.innerHTML = `<section class="card" style="text-align:center"><div class="score">${right}/${list.length}</div><p class="muted">${right === list.length ? 'All correct. Excellent.' : right >= list.length * 0.7 ? 'Very good. Review the ones you missed.' : 'Let\'s review calmly and try again.'}</p></section>
+    <section class="card">${res.map((r, k) => `<div style="padding:8px 0;border-top:1px solid var(--line)"><span class="pill ${r.ok ? 'g' : ''}">${r.ok ? 'correct' : 'review'}</span> ${md(r.c.front)}<div class="tiny" style="margin-top:4px">${md(r.c.back)}</div></div>`).join('')}</section>
+    <div class="grid2"><button class="btn" id="again">Do it again</button><button class="btn gold" id="cp">${icon('copy')} Copy for the Lieutenant</button></div>`;
     $('#again').onclick = () => { i = 0; res.length = 0; show(); };
     $('#cp').onclick = () => copyText(txt);
   }
@@ -403,13 +406,13 @@ route(/^#\/teste\/(\w+)$/, (k) => {
   let i = 0, right = 0;
   function show() {
     if (i >= t.qs.length) {
-      const b = S.tests[k]; if (!b || right > b.best) S.tests[k] = { best: right, date: today() }; save(); addXP(20, 'teste concluído');
-      view.innerHTML = `<section class="card" style="text-align:center"><div class="tiny">${esc(t.name).toUpperCase()}</div><div class="score" style="margin:8px 0">${right}/${t.qs.length}</div><p class="muted">${Math.round(100 * right / t.qs.length)}% de acerto</p></section><div class="grid2"><button class="btn" id="again">Fazer de novo</button><a class="btn gold" href="#/testes">Voltar</a></div>`;
+      const b = S.tests[k]; if (!b || right > b.best) S.tests[k] = { best: right, date: today() }; save(); addXP(20, 'test finished');
+      view.innerHTML = `<section class="card" style="text-align:center"><div class="tiny">${esc(t.name).toUpperCase()}</div><div class="score" style="margin:8px 0">${right}/${t.qs.length}</div><p class="muted">${Math.round(100 * right / t.qs.length)}% correct</p></section><div class="grid2"><button class="btn" id="again">Do it again</button><a class="btn gold" href="#/testes">Back</a></div>`;
       $('#again').onclick = () => { i = 0; right = 0; show(); };
       return;
     }
     const q = t.qs[i];
-    view.innerHTML = `<div class="row between tiny" style="margin-bottom:8px"><span>${esc(q.sec)}</span><span>${i + 1} de ${t.qs.length}</span></div>
+    view.innerHTML = `<div class="row between tiny" style="margin-bottom:8px"><span>${esc(q.sec)}</span><span>${i + 1} of ${t.qs.length}</span></div>
     <div class="bar" style="margin-bottom:14px"><i style="width:${Math.round(100 * i / t.qs.length)}%"></i></div>
     <section class="card"><div class="tiny" style="margin-bottom:6px">${esc(q.instr)}</div><div style="font-family:var(--serif);font-size:20px">${q.q || ''}</div>
     ${q.opts.map((o, j) => `<button class="opt" data-j="${j}"><b>${'ABCD'[j]})</b> ${esc(o)}</button>`).join('')}<div id="why"></div></section><div id="nx"></div>`;
@@ -417,8 +420,8 @@ route(/^#\/teste\/(\w+)$/, (k) => {
       const j = +b.dataset.j; const ok = j === q.a; if (ok) right++;
       view.querySelectorAll('.opt').forEach((x) => { x.disabled = true; if (+x.dataset.j === q.a) x.classList.add('right'); });
       if (!ok) b.classList.add('wrong');
-      $('#why').innerHTML = `<div class="result ${ok ? 'good' : 'bad'}">${ok ? '<b>Certo.</b> ' : '<b>Resposta: ' + 'ABCD'[q.a] + '.</b> '}${esc(q.why)}</div>`;
-      $('#nx').innerHTML = `<button class="btn gold block">${i + 1 < t.qs.length ? 'Próxima' : 'Ver resultado'}</button>`;
+      $('#why').innerHTML = `<div class="result ${ok ? 'good' : 'bad'}">${ok ? '<b>Correct.</b> ' : '<b>Answer: ' + 'ABCD'[q.a] + '.</b> '}${esc(q.why)}</div>`;
+      $('#nx').innerHTML = `<button class="btn gold block">${i + 1 < t.qs.length ? 'Next' : 'See result'}</button>`;
       $('#nx button').onclick = () => { i++; show(); };
     }));
   }
@@ -427,44 +430,44 @@ route(/^#\/teste\/(\w+)$/, (k) => {
 
 // LINHAS
 route(/^#\/linhas$/, () => {
-  head('Textos a serem copiados');
-  view.innerHTML = `<p class="muted" style="margin:0 4px 12px">Uma pasta com o texto de cada aula em linhas numeradas. Copie à mão e marque cada linha que terminar.</p><div class="list">${C.lessons.slice().reverse().map((l) => {
+  head('Texts to copy');
+  view.innerHTML = `<p class="muted" style="margin:0 4px 12px">A folder with each lesson's text in numbered lines. Copy them by hand and tick each line when you finish it.</p><div class="list">${C.lessons.slice().reverse().map((l) => {
     const n = l.lines.length, d = linesDone(l);
-    return lessonItem(l, `#/linhas/${l.id}`, `${d} de ${n} linhas${d === n ? ' · completo' : ''}`);
+    return lessonItem(l, `#/linhas/${l.id}`, `${d} of ${n} lines${d === n ? ' · complete' : ''}`);
   }).join('')}</div>`;
   return 'linhas';
 });
 route(/^#\/linhas\/(\w+)$/, (id) => {
   const l = lesson(id); if (!l) { location.hash = '#/linhas'; return; }
-  head(`Linhas · ${l.label}`, '#/linhas');
+  head(`Lines · ${lbl(l)}`, '#/linhas');
   const st = (S.lines[l.id] ||= []);
   function paint() {
     const d = st.filter(Boolean).length;
-    $('#lcount').textContent = `${d} de ${l.lines.length}`; $('#lbar').style.width = Math.round(100 * d / l.lines.length) + '%';
+    $('#lcount').textContent = `${d} of ${l.lines.length}`; $('#lbar').style.width = Math.round(100 * d / l.lines.length) + '%';
   }
-  view.innerHTML = `<section class="card"><div class="row between"><div><div class="tiny">TEXTO A SER COPIADO</div><h3 style="margin:2px 0">${esc(l.title)}</h3></div><b id="lcount"></b></div><div class="bar green" style="margin-top:10px"><i id="lbar"></i></div></section>
+  view.innerHTML = `<section class="card"><div class="row between"><div><div class="tiny">TEXT TO COPY</div><h3 style="margin:2px 0">${esc(l.title)}</h3></div><b id="lcount"></b></div><div class="bar green" style="margin-top:10px"><i id="lbar"></i></div></section>
   <section class="card"><ul class="lines">${l.lines.map((x, i) => `<li data-i="${i}" class="${st[i] ? 'on' : ''}"><span class="n">${i + 1}</span><span class="tx">${esc(x)}</span><span class="chk ${st[i] ? 'on' : ''}">${st[i] ? icon('check') : ''}</span></li>`).join('')}</ul></section>
-  <div class="grid2"><a class="btn gold" href="pdf/${l.id}-linhas.pdf" download="${esc(l.label)} - linhas.pdf">${icon('pdf')} PDF para imprimir</a><button class="btn" id="reset">Recomeçar</button></div>
-  <p class="tiny" style="text-align:center;margin-top:12px">Dia difícil? Mínimo: 5 linhas. Nunca zero.</p>`;
+  <div class="grid2"><a class="btn gold" href="pdf/${l.id}-linhas.pdf" download="${esc(lbl(l))} - lines.pdf">${icon('pdf')} PDF to print</a><button class="btn" id="reset">Start over</button></div>
+  <p class="tiny" style="text-align:center;margin-top:12px">Hard day? Minimum: 5 lines. Never zero.</p>`;
   view.querySelectorAll('.lines li').forEach((li) => (li.onclick = () => {
     const i = +li.dataset.i; st[i] = !st[i]; li.classList.toggle('on', st[i]);
     const c = li.querySelector('.chk'); c.classList.toggle('on', st[i]); c.innerHTML = st[i] ? icon('check') : '';
     if (st[i]) { day().lines++; addXP(2); } save(); paint();
-    if (st[i] && st.filter(Boolean).length === l.lines.length) addXP(15, 'todas as linhas copiadas');
+    if (st[i] && st.filter(Boolean).length === l.lines.length) addXP(15, 'all lines copied');
   }));
-  $('#reset').onclick = () => { if (confirm('Desmarcar todas as linhas desta aula?')) { S.lines[l.id] = []; save(); go(); } };
+  $('#reset').onclick = () => { if (confirm('Untick all the lines of this lesson?')) { S.lines[l.id] = []; save(); go(); } };
   paint(); return 'linhas';
 });
 
 // FALAR
 route(/^#\/falar$/, () => {
-  head('Falar');
+  head('Speak');
   const ok = Speech.supported();
-  view.innerHTML = `<section class="card"><h3>Como funciona</h3><p class="muted" style="margin:0">Ouça a frase, toque em <b>Falar</b> e repita em voz alta. As palavras ficam <span style="color:var(--green)">verdes</span> quando foram entendidas, <span style="color:var(--amber)">amarelas</span> quando ficaram parecidas e <span style="color:var(--red)">vermelhas</span> quando não foram entendidas. Depois vêm dicas em português.</p>
-  <p class="tiny" style="margin-bottom:0">O reconhecimento mostra quais palavras foram entendidas. Ele não mede cada som com exatidão, então use as dicas e o áudio devagar como guia.${ok ? '' : ' <b>Este aparelho não oferece reconhecimento de voz aqui:</b> você poderá gravar sua voz e comparar com o áudio.'}</p></section>
+  view.innerHTML = `<section class="card"><h3>How it works</h3><p class="muted" style="margin:0">Listen to the sentence, tap <b>Speak</b> and repeat it out loud. Words turn <span style="color:var(--green)">green</span> when they were understood, <span style="color:var(--amber)">yellow</span> when they were close and <span style="color:var(--red)">red</span> when they were not understood. Then you get tips.</p>
+  <p class="tiny" style="margin-bottom:0">Recognition shows which words were understood. It does not measure each sound exactly, so use the tips and the slow audio as a guide.${ok ? '' : ' <b>This device does not offer speech recognition here:</b> you can record your voice and compare it with the audio.'}</p></section>
   <div class="list">${C.lessons.slice().reverse().map((l) => {
     const s = S.said[l.id] || {}; const n = Object.keys(s).length;
-    return lessonItem(l, `#/falar/${l.id}/1`, `${n} de ${l.units.length} frases praticadas`);
+    return lessonItem(l, `#/falar/${l.id}/1`, `${n} of ${l.units.length} sentences practiced`);
   }).join('')}</div>`;
   return 'falar';
 });
@@ -472,100 +475,107 @@ let rec = null, mediaRec = null;
 route(/^#\/falar\/(\w+)\/(\d+)$/, (id, nStr) => {
   const l = lesson(id); if (!l) { location.hash = '#/falar'; return; }
   const n = Math.max(1, Math.min(l.units.length, +nStr)); const i = n - 1;
-  head(`Falar · ${l.label}`, '#/falar');
+  head(`Speak · ${lbl(l)}`, '#/falar');
   const best = (S.said[l.id] ||= {});
   const target = l.units[i][0];
   view.innerHTML = `
   <div class="units" style="margin-bottom:12px">${l.units.map((_, k) => `<button data-k="${k + 1}" class="${k === i ? 'on' : ''} ${best[k] >= 80 ? 'g' : best[k] !== undefined ? 'a' : ''}">${k + 1}</button>`).join('')}</div>
   <section class="card say-card">
-    <div class="tiny">FRASE ${n} DE ${l.units.length}</div>
+    <div class="tiny">SENTENCE ${n} OF ${l.units.length}</div>
     <div class="target">${esc(target)}</div>
-    <div class="grid2"><button class="btn" id="hear">${icon('ear')} Ouvir</button><button class="btn" id="slow">${icon('slow')} Devagar</button></div>
-    <button class="btn rec block" id="talk" style="margin-top:10px;min-height:56px">${icon('mic')} Falar</button>
+    <div class="grid2"><button class="btn" id="hear">${icon('ear')} Listen</button><button class="btn" id="slow">${icon('slow')} Slow</button></div>
+    <button class="btn rec block" id="talk" style="margin-top:10px;min-height:56px">${icon('mic')} Speak</button>
     <div id="live" class="heard" style="min-height:22px;margin-top:8px;text-align:center"></div>
   </section>
   <div id="out"></div>
-  <div class="grid2"><a class="btn" href="#/falar/${l.id}/${Math.max(1, n - 1)}">Anterior</a><a class="btn gold" href="#/falar/${l.id}/${Math.min(l.units.length, n + 1)}">Próxima ${icon('next')}</a></div>`;
+  <div class="grid2"><a class="btn" href="#/falar/${l.id}/${Math.max(1, n - 1)}">Previous</a><a class="btn gold" href="#/falar/${l.id}/${Math.min(l.units.length, n + 1)}">Next ${icon('next')}</a></div>`;
   view.querySelectorAll('.units button').forEach((b) => (b.onclick = () => { location.hash = `#/falar/${l.id}/${b.dataset.k}`; }));
   $('#hear').onclick = () => playUnit(l, i, false);
   $('#slow').onclick = () => playUnit(l, i, true);
   const talk = $('#talk'), live = $('#live'), out = $('#out');
   const useRecognition = Speech.supported() && !S.noRecognition;
-  if (!useRecognition) { talk.innerHTML = `${icon('mic')} Gravar minha voz`; }
-  talk.onclick = () => (useRecognition ? recognize() : record());
+  if (!useRecognition) { talk.innerHTML = `${icon('mic')} Record my voice`; }
+  talk.onclick = () => (useRecognition && !S.noRecognition ? recognize() : record());
 
+  function toRecording(msg) {
+    S.noRecognition = true; save();
+    live.innerHTML = msg;
+    talk.classList.remove('live'); talk.innerHTML = `${icon('mic')} Record my voice`; talk.onclick = record;
+  }
   function recognize() {
     if (rec) { try { rec.stop(); } catch {} return; }
     player.pause();
-    talk.classList.add('live'); talk.innerHTML = `${icon('mic')} Ouvindo... toque para parar`; live.textContent = 'Fale agora';
+    out.innerHTML = '';
+    talk.classList.add('live'); talk.innerHTML = `${icon('mic')} Listening... tap to stop`; live.textContent = 'Speak now';
+    let failed = false;
     try {
       rec = Speech.listen({
         onInterim: (t) => { live.textContent = t; },
         onFinal: (alts) => showResult(Speech.check(target, alts)),
         onError: (err) => {
-          if (err === 'no-speech') live.textContent = 'Não ouvi nada. Tente de novo, mais perto do microfone.';
-          else if (err === 'service-not-allowed') {
-            live.innerHTML = 'O reconhecimento de voz não funciona neste modo do iPhone. Troquei para gravar sua voz e comparar com o modelo. (No Safari normal ele pode funcionar.)';
-            S.noRecognition = true; save(); talk.onclick = record; setTimeout(() => { talk.innerHTML = `${icon('mic')} Gravar minha voz`; }, 0);
-          } else if (err === 'not-allowed') {
-            live.innerHTML = 'O microfone não foi liberado. No iPhone: Ajustes > Safari > Microfone, e Ajustes > Privacidade > Reconhecimento de Fala.';
-          } else if (err !== 'aborted') live.textContent = 'O reconhecimento de voz falhou (' + err + '). Tente de novo.';
+          failed = true;
+          if (err === 'no-speech') live.textContent = "I didn't hear anything. Tap Speak, wait a moment, then say the whole sentence close to the microphone.";
+          else if (err === 'service-not-allowed') toRecording('Speech recognition does not work in this mode on the iPhone. I switched to recording your voice so you can compare it with the model. (It may work in normal Safari.)');
+          else if (err === 'not-allowed') live.innerHTML = 'The microphone or speech recognition is not allowed. On the iPhone: Settings > Apps > Safari > Microphone, and Settings > Privacy & Security > Speech Recognition.';
+          else if (err === 'audio-capture') live.textContent = 'The microphone is busy or not available. Close other apps that use it and try again.';
+          else if (err === 'network') live.textContent = 'Speech recognition needs internet. Check your connection and try again.';
+          else live.textContent = 'Speech recognition failed (' + err + '). Try again.';
         },
-        onEnd: () => { rec = null; talk.classList.remove('live'); talk.innerHTML = `${icon('mic')} Falar de novo`; },
+        onEnd: () => { rec = null; talk.classList.remove('live'); if (!S.noRecognition) talk.innerHTML = `${icon('mic')} Speak again`; },
       });
     } catch (e) {
-      rec = null; talk.classList.remove('live'); live.textContent = 'Este aparelho não deixou usar o reconhecimento de voz. Use a gravação.';
-      S.noRecognition = true; save(); talk.innerHTML = `${icon('mic')} Gravar minha voz`; talk.onclick = record;
+      rec = null;
+      toRecording('This device did not allow speech recognition. I switched to recording your voice.');
     }
   }
   function showResult(r) {
     live.textContent = '';
     const tips = Speech.tips(r.words, l.say);
-    const label = r.score >= 90 ? 'Excelente' : r.score >= 75 ? 'Muito bom' : r.score >= 50 ? 'Quase lá' : 'Vamos de novo';
+    const label = r.score >= 90 ? 'Excellent' : r.score >= 75 ? 'Very good' : r.score >= 50 ? 'Almost there' : 'Let\'s try again';
     const col = r.score >= 75 ? 'var(--green)' : r.score >= 50 ? 'var(--amber)' : 'var(--red)';
-    out.innerHTML = `<section class="card"><div class="row"><div class="score" style="color:${col}">${r.score}</div><div><b>${label}</b><div class="tiny">de 100</div></div></div>
-    <div class="chips">${r.words.map((w) => `<span class="chip ${w.st}">${esc(w.w)}${(w.st === 'close' || w.st === 'miss') && w.heard ? `<small>ouvi: ${esc(w.heard)}</small>` : ''}</span>`).join('')}</div>
-    <div class="heard">Entendi: “${esc(r.heard)}”</div>
+    out.innerHTML = `<section class="card"><div class="row"><div class="score" style="color:${col}">${r.score}</div><div><b>${label}</b><div class="tiny">out of 100</div></div></div>
+    <div class="chips">${r.words.map((w) => `<span class="chip ${w.st}">${esc(w.w)}${(w.st === 'close' || w.st === 'miss') && w.heard ? `<small>heard: ${esc(w.heard)}</small>` : ''}</span>`).join('')}</div>
+    <div class="heard">I heard: “${esc(r.heard)}”</div>
     ${tips.length ? `<ul class="tips">${tips.map((t) => `<li>${t}</li>`).join('')}</ul>` : ''}</section>`;
     const prev = best[i]; if (prev === undefined || r.score > prev) best[i] = r.score;
-    day().said++; save(); addXP(r.score >= 75 ? 5 : 2, r.score >= 75 ? 'boa pronúncia' : 'praticou');
+    day().said++; save(); addXP(r.score >= 75 ? 5 : 2, r.score >= 75 ? 'good pronunciation' : 'practiced');
     view.querySelector(`.units button[data-k="${n}"]`)?.classList.add(best[i] >= 80 ? 'g' : 'a');
   }
   async function record() {
     if (mediaRec && mediaRec.state === 'recording') { mediaRec.stop(); return; }
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') { live.textContent = 'Este aparelho não deixa gravar aqui.'; return; }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') { live.textContent = 'This device does not allow recording here.'; return; }
     try {
       player.pause();
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const chunks = []; mediaRec = new MediaRecorder(stream);
       mediaRec.ondataavailable = (e) => chunks.push(e.data);
       mediaRec.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop()); talk.classList.remove('live'); talk.innerHTML = `${icon('mic')} Gravar de novo`;
+        stream.getTracks().forEach((t) => t.stop()); talk.classList.remove('live'); talk.innerHTML = `${icon('mic')} Record again`;
         const url = URL.createObjectURL(new Blob(chunks, { type: mediaRec.mimeType }));
-        out.innerHTML = `<section class="card"><h3>Compare</h3><p class="muted">Ouça sua voz e depois o modelo. Repare no fim das palavras, no “th” e no “-ed”.</p><audio controls src="${url}" style="width:100%"></audio><div class="grid2" style="margin-top:10px"><button class="btn" id="m1">${icon('ear')} Modelo</button><button class="btn" id="m2">${icon('slow')} Modelo devagar</button></div></section>`;
+        out.innerHTML = `<section class="card"><h3>Compare</h3><p class="muted">Listen to your voice, then to the model. Pay attention to word endings, “th” and “-ed”.</p><audio controls src="${url}" style="width:100%"></audio><div class="grid2" style="margin-top:10px"><button class="btn" id="m1">${icon('ear')} Model</button><button class="btn" id="m2">${icon('slow')} Model slow</button></div></section>`;
         $('#m1').onclick = () => playUnit(l, i, false); $('#m2').onclick = () => playUnit(l, i, true);
-        if (best[i] === undefined) best[i] = 0; day().said++; save(); addXP(2, 'praticou');
+        if (best[i] === undefined) best[i] = 0; day().said++; save(); addXP(2, 'practiced');
       };
-      mediaRec.start(); talk.classList.add('live'); talk.innerHTML = `${icon('mic')} Gravando... toque para parar`;
-    } catch { live.textContent = 'O microfone não foi liberado.'; }
+      mediaRec.start(); talk.classList.add('live'); talk.innerHTML = `${icon('mic')} Recording... tap to stop`;
+    } catch { live.textContent = 'The microphone was not allowed.'; }
   }
   return 'falar';
 });
 
 // REVISÃO
 route(/^#\/revisao$/, () => {
-  head('Revisão');
+  head('Review');
   const counts = [1, 2, 3, 4].map((b) => C.cards.filter((c) => cardState(c).box === b).length);
   const due = dueCards();
   const dow = new Date().getDay();
-  const plan = ['Domingo: caixas 1 e 3', 'Segunda: caixa 1', 'Terça: caixas 1 e 2', 'Quarta: caixa 1', 'Quinta: caixas 1 e 2', 'Sexta: caixa 1', 'Sábado: caixas 1 e 2'][dow];
+  const plan = ['Sunday: boxes 1 and 3', 'Monday: box 1', 'Tuesday: boxes 1 and 2', 'Wednesday: box 1', 'Thursday: boxes 1 and 2', 'Friday: box 1', 'Saturday: boxes 1 and 2'][dow];
   const tags = [...new Set(C.cards.map((c) => c.tag))];
   view.innerHTML = `
-  <section class="hero" style="text-align:center"><div class="tiny" style="color:var(--gold2);font-weight:800">REVISÃO DE HOJE</div><div class="score" style="margin:8px 0">${due.length}</div><div class="muted">${due.length ? 'cartões esperando por você' : 'Nada pendente hoje. Bom trabalho.'}</div>
-  ${due.length ? '<a class="btn gold block" style="margin-top:14px" href="#/revisao/sessao">Começar revisão</a>' : ''}</section>
-  <div class="boxes" style="margin-bottom:14px">${counts.map((n, k) => `<div><b>${n}</b><span>${k < 3 ? 'Caixa ' + (k + 1) : 'Dominados'}</span></div>`).join('')}</div>
-  <section class="card"><h3>Como funciona</h3><p class="muted" style="margin:0">Acertou, o cartão sobe uma caixa. Errou, volta para a caixa 1. Caixa 1 todo dia, caixa 2 terça, quinta e sábado, caixa 3 domingo. Hoje: ${plan}.</p></section>
-  <section class="card"><h3>Treino livre</h3><p class="muted" style="margin-top:0">Pratique qualquer grupo sem mudar as caixas.</p><select id="tg" style="width:100%;min-height:44px;border-radius:12px;background:#0d1430;border:1px solid var(--line);padding:8px"><option value="">Todos os cartões (${C.cards.length})</option>${tags.map((t) => `<option>${esc(t)}</option>`).join('')}</select><button class="btn block" style="margin-top:10px" id="free">Treinar</button></section>`;
+  <section class="hero" style="text-align:center"><div class="tiny" style="color:var(--gold2);font-weight:800">TODAY'S REVIEW</div><div class="score" style="margin:8px 0">${due.length}</div><div class="muted">${due.length ? 'cards waiting for you' : 'Nothing due today. Good work.'}</div>
+  ${due.length ? '<a class="btn gold block" style="margin-top:14px" href="#/revisao/sessao">Start review</a>' : ''}</section>
+  <div class="boxes" style="margin-bottom:14px">${counts.map((n, k) => `<div><b>${n}</b><span>${k < 3 ? 'Box ' + (k + 1) : 'Mastered'}</span></div>`).join('')}</div>
+  <section class="card"><h3>How it works</h3><p class="muted" style="margin:0">Right answer: the card moves up one box. Wrong answer: it goes back to box 1. Box 1 every day, box 2 on Tuesday, Thursday and Saturday, box 3 on Sunday. Today: ${plan}.</p></section>
+  <section class="card"><h3>Free practice</h3><p class="muted" style="margin-top:0">Practice any group without changing the boxes.</p><select id="tg" style="width:100%;min-height:44px;border-radius:12px;background:#0d1430;border:1px solid var(--line);padding:8px"><option value="">All cards (${C.cards.length})</option>${tags.map((t) => `<option value="${esc(t)}">${esc(tagLbl(t))}</option>`).join('')}</select><button class="btn block" style="margin-top:10px" id="free">Practice</button></section>`;
   $('#free').onclick = () => { location.hash = '#/revisao/livre/' + encodeURIComponent($('#tg').value || 'todos'); };
   return 'revisao';
 });
@@ -573,37 +583,37 @@ route(/^#\/revisao\/(sessao|livre\/(.+))$/, (kind, tagEnc) => {
   const free = kind.startsWith('livre');
   const tag = free ? decodeURIComponent(tagEnc) : null;
   const list = free ? shuffle(C.cards.filter((c) => tag === 'todos' || c.tag === tag)) : shuffle(dueCards());
-  head(free ? 'Treino livre' : 'Revisão do dia', '#/revisao');
+  head(free ? 'Free practice' : 'Today\'s review', '#/revisao');
   let i = 0, right = 0;
   function show() {
     if (i >= list.length) {
-      view.innerHTML = `<section class="card" style="text-align:center"><div class="score">${right}/${list.length}</div><p class="muted">${free ? 'Treino concluído. As caixas não mudaram.' : 'Revisão de hoje concluída.'}</p></section><a class="btn gold block" href="#/revisao">Voltar</a>`;
-      if (!free && list.length) addXP(10, 'revisão concluída');
+      view.innerHTML = `<section class="card" style="text-align:center"><div class="score">${right}/${list.length}</div><p class="muted">${free ? 'Practice finished. The boxes did not change.' : 'Today\'s review is done.'}</p></section><a class="btn gold block" href="#/revisao">Back</a>`;
+      if (!free && list.length) addXP(10, 'review finished');
       return;
     }
     const c = list[i], st = cardState(c);
-    view.innerHTML = `<div class="row between tiny" style="margin-bottom:8px"><span>${esc(c.tag)} · ${st.box < 4 ? 'caixa ' + st.box : 'dominado'}</span><span>${i + 1} de ${list.length}</span></div>
+    view.innerHTML = `<div class="row between tiny" style="margin-bottom:8px"><span>${esc(tagLbl(c.tag))} · ${st.box < 4 ? 'box ' + st.box : 'mastered'}</span><span>${i + 1} of ${list.length}</span></div>
     <div class="bar" style="margin-bottom:14px"><i style="width:${Math.round(100 * i / list.length)}%"></i></div>
     <section class="card flash">${md(c.front)}<div id="back"></div></section><div id="ctl"></div>`;
     const ctl = $('#ctl');
     if (c.answer) {
-      ctl.innerHTML = `<input type="text" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Digite a resposta"><div class="row" style="margin-top:10px"><button class="btn gold grow" id="ok">Verificar</button><button class="btn" id="skip">Mostrar</button></div>`;
+      ctl.innerHTML = `<input type="text" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type the answer"><div class="row" style="margin-top:10px"><button class="btn gold grow" id="ok">Check</button><button class="btn" id="skip">Show</button></div>`;
       const ans = $('#ans'); ans.focus();
       const v = (g) => done(g === null ? false : answerOk(c, g), g);
       $('#ok').onclick = () => v(ans.value); ans.onkeydown = (e) => { if (e.key === 'Enter') v(ans.value); };
       $('#skip').onclick = () => v(null);
     } else {
-      ctl.innerHTML = `<button class="btn gold block" id="show">Mostrar resposta</button>`;
+      ctl.innerHTML = `<button class="btn gold block" id="show">Show answer</button>`;
       $('#show').onclick = () => {
         $('#back').innerHTML = `<div class="back">${md(c.back)}</div>`;
-        ctl.innerHTML = `<div class="grid2"><button class="btn" id="no">Errei</button><button class="btn gold" id="yes">Acertei</button></div>`;
+        ctl.innerHTML = `<div class="grid2"><button class="btn" id="no">I got it wrong</button><button class="btn gold" id="yes">I got it right</button></div>`;
         $('#yes').onclick = () => next(c, true); $('#no').onclick = () => next(c, false);
       };
     }
   }
   function done(ok, given) {
     $('#back').innerHTML = `<div class="back">${md(c0().back)}</div>`;
-    $('#ctl').innerHTML = `<div class="result ${ok ? 'good' : 'bad'}">${ok ? '<b>Certo.</b>' : `<b>Não foi dessa vez.</b>${given ? ` Você escreveu: <i>${esc(given)}</i>` : ''}`}</div><div class="row" style="margin-top:10px">${ok ? '' : '<button class="btn" id="fix">Na verdade acertei</button>'}<button class="btn gold grow" id="nx">Próximo</button></div>`;
+    $('#ctl').innerHTML = `<div class="result ${ok ? 'good' : 'bad'}">${ok ? '<b>Correct.</b>' : `<b>Not this time.</b>${given ? ` You wrote: <i>${esc(given)}</i>` : ''}`}</div><div class="row" style="margin-top:10px">${ok ? '' : '<button class="btn" id="fix">Actually, I got it right</button>'}<button class="btn gold grow" id="nx">Next</button></div>`;
     $('#nx').onclick = () => next(c0(), ok); const f = $('#fix'); if (f) f.onclick = () => next(c0(), true);
   }
   const c0 = () => list[i];
@@ -617,22 +627,22 @@ route(/^#\/revisao\/(sessao|livre\/(.+))$/, (kind, tagEnc) => {
 
 // AJUSTES
 route(/^#\/ajustes$/, () => {
-  head('Ajustes', '#/hoje');
+  head('Settings', '#/hoje');
   view.innerHTML = `
-  <section class="card"><h3>Usar sem internet</h3><p class="muted" style="margin-top:0">Baixa todos os áudios e PDFs para o aparelho. Faça uma vez com Wi-Fi.</p><button class="btn gold block" id="dlall">${icon('down')} Baixar tudo</button><div class="bar" style="margin-top:10px"><i id="dlbar" style="width:0"></i></div><div class="tiny" id="dlmsg" style="margin-top:6px"></div></section>
-  <section class="card"><h3>Guardar o progresso</h3><p class="muted" style="margin-top:0">Seu progresso fica só neste aparelho. Exporte de vez em quando para não perder.</p><div class="grid2"><button class="btn" id="exp">Exportar</button><label class="btn" style="cursor:pointer">Importar<input type="file" id="imp" accept="application/json" hidden></label></div></section>
-  ${S.noRecognition ? '<section class="card"><h3>Reconhecimento de voz</h3><p class="muted" style="margin-top:0">Está desligado porque falhou neste aparelho. Você pode tentar de novo.</p><button class="btn block" id="sron">Tentar reconhecimento de novo</button></section>' : ''}
-  <section class="card"><h3>Instalar no iPhone</h3><ol class="muted" style="margin:0;padding-left:20px"><li>Abra este endereço no Safari.</li><li>Toque em Compartilhar (o quadrado com a seta).</li><li>Toque em “Adicionar à Tela de Início”.</li></ol></section>
-  <section class="card"><h3>Sobre</h3><p class="muted" style="margin:0">Aulas do Tenente Albu. Voz das gravações: Kokoro (voz sintética). ${C.lessons.length} aulas, ${C.cards.length} cartões, ${Object.keys(C.tests).length} testes.</p></section>`;
-  const sr = $('#sron'); if (sr) sr.onclick = () => { S.noRecognition = false; save(); toast('Ligado de novo'); go(); };
+  <section class="card"><h3>Use offline</h3><p class="muted" style="margin-top:0">Downloads all the audio and PDFs to this device. Do it once on Wi-Fi.</p><button class="btn gold block" id="dlall">${icon('down')} Download everything</button><div class="bar" style="margin-top:10px"><i id="dlbar" style="width:0"></i></div><div class="tiny" id="dlmsg" style="margin-top:6px"></div></section>
+  <section class="card"><h3>Save your progress</h3><p class="muted" style="margin-top:0">Your progress is kept only on this device. Export it now and then so you don't lose it.</p><div class="grid2"><button class="btn" id="exp">Export</button><label class="btn" style="cursor:pointer">Import<input type="file" id="imp" accept="application/json" hidden></label></div></section>
+  ${S.noRecognition ? '<section class="card"><h3>Speech recognition</h3><p class="muted" style="margin-top:0">It is off because it failed on this device. You can try it again.</p><button class="btn block" id="sron">Try speech recognition again</button></section>' : ''}
+  <section class="card"><h3>Install on iPhone</h3><ol class="muted" style="margin:0;padding-left:20px"><li>Open this address in Safari.</li><li>Tap Share (the square with the arrow).</li><li>Tap “Add to Home Screen”.</li></ol></section>
+  <section class="card"><h3>About</h3><p class="muted" style="margin:0">Lessons by Lieutenant Albu. Recorded voice: Kokoro (synthetic voice). ${C.lessons.length} lessons, ${C.cards.length} cards, ${Object.keys(C.tests).length} tests.</p></section>`;
+  const sr = $('#sron'); if (sr) sr.onclick = () => { S.noRecognition = false; save(); toast('Turned back on'); go(); };
   $('#exp').onclick = () => {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' }));
-    a.download = `ingles-progresso-${today()}.json`; a.click();
+    a.download = `english-progress-${today()}.json`; a.click();
   };
   $('#imp').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
-    try { const d = JSON.parse(await f.text()); if (typeof d.xp !== 'number') throw 0; S = Object.assign(blank(), d); save(); paintChip(); toast('Progresso importado'); }
-    catch { toast('Arquivo inválido'); }
+    try { const d = JSON.parse(await f.text()); if (typeof d.xp !== 'number') throw 0; S = Object.assign(blank(), d); save(); paintChip(); toast('Progress imported'); }
+    catch { toast('Invalid file'); }
   };
   $('#dlall').onclick = async () => {
     const urls = [];
@@ -647,10 +657,10 @@ route(/^#\/ajustes$/, () => {
     const btn = $('#dlall'); btn.disabled = true; let ok = 0, fail = 0;
     for (let k = 0; k < urls.length; k++) {
       try { const r = await fetch(urls[k]); if (r.ok) { await r.arrayBuffer(); ok++; } else fail++; } catch { fail++; }
-      $('#dlbar').style.width = Math.round(100 * (k + 1) / urls.length) + '%'; $('#dlmsg').textContent = `${k + 1} de ${urls.length}`;
+      $('#dlbar').style.width = Math.round(100 * (k + 1) / urls.length) + '%'; $('#dlmsg').textContent = `${k + 1} of ${urls.length}`;
     }
     btn.disabled = false;
-    $('#dlmsg').textContent = fail ? `${ok} arquivos baixados, ${fail} falharam. Tente de novo com internet.` : `Pronto: ${ok} arquivos guardados no aparelho.`;
+    $('#dlmsg').textContent = fail ? `${ok} files downloaded, ${fail} failed. Try again with internet.` : `Done: ${ok} files saved on this device.`;
   };
   return 'hoje';
 });
@@ -662,7 +672,7 @@ async function start() {
     const r = await fetch('data/content.json', { cache: 'no-cache' });
     C = await r.json();
   } catch {
-    view.innerHTML = '<p class="card">Não consegui carregar as aulas. Abra o app uma vez com internet.</p>'; return;
+    view.innerHTML = '<p class="card">Could not load the lessons. Open the app once with internet.</p>'; return;
   }
   const latest = C.latest || C.lessons[C.lessons.length - 1].id;
   let novaAula = false;
@@ -673,7 +683,7 @@ async function start() {
   paintChip();
   window.addEventListener('hashchange', go);
   go();
-  if (novaAula) toast('Aula nova do Tenente: ' + currentLesson().label);
+  if (novaAula) toast('New lesson from the Lieutenant: ' + lbl(currentLesson()));
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 start();

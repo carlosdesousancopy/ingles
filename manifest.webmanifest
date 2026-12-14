@@ -1,8 +1,8 @@
 {
-  "name": "Inglês — aulas, linhas, pronúncia e revisão",
-  "short_name": "Inglês",
-  "description": "Aulas do Tenente Albu, linhas para copiar, pronúncia e revisão, em um app só.",
-  "lang": "pt-BR",
+  "name": "English — lessons, lines, pronunciation and review",
+  "short_name": "English",
+  "description": "Lessons from Lieutenant Albu, lines to copy, pronunciation and review, in one app.",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

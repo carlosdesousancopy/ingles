@@ -96,14 +96,14 @@ class Ruled(Flowable):
 
 def footer(c, d):
     c.saveState(); c.setFont('Sans', 7.5); c.setFillColor(SOFT)
-    c.drawString(18 * mm, 10 * mm, 'Inglês · Tenente Albu')
-    c.drawRightString(letter[0] - 18 * mm, 10 * mm, 'página %d' % d.page)
+    c.drawString(18 * mm, 10 * mm, 'English · Lieutenant Albu')
+    c.drawRightString(letter[0] - 18 * mm, 10 * mm, 'page %d' % d.page)
     c.restoreState()
 
 
 def doc(path):
     d = BaseDocTemplate(path, pagesize=letter, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=15 * mm,
-                        bottomMargin=16 * mm, title=os.path.basename(path), author='Inglês')
+                        bottomMargin=16 * mm, title=os.path.basename(path), author='English')
     fr = Frame(d.leftMargin, d.bottomMargin, d.width, d.height, id='f', leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
     d.addPageTemplates([PageTemplate(id='p', frames=[fr], onPage=footer)])
     return d
@@ -124,10 +124,14 @@ def exercise_line(c):
     return q
 
 
+def en_label(s):
+    return re.sub(r'\bDia\b', 'Day', re.sub(r'\bBloco\b', 'Block', s))
+
+
 def lesson_pdf(l, cards, out):
     d = doc(out); W = d.width; st = []
-    st.append(Band(f"{l['label']} · {html.escape(l['title'])}",
-                   f"{l['theme']} · Murphy {l['murphy']} · Tenente Albu · Inglês", W))
+    st.append(Band(f"{en_label(l['label'])} · {html.escape(l['title'])}",
+                   f"{l['theme']} · Murphy {l['murphy']} · Lieutenant Albu · English", W))
     st.append(Spacer(1, 8))
     if l.get('steps'):
         st.append(boxed([Paragraph(sym(f"<b>{i}.</b> {s}" if not s.startswith('<i>') else s), S['body']) for i, s in enumerate(l['steps'], 1)]))
@@ -159,7 +163,7 @@ def lesson_pdf(l, cards, out):
 def lines_pdf(l, out):
     d = doc(out); W = d.width; st = []
     lines = copy_lines(l['text'])
-    st.append(Band(f"Linhas para copiar · {l['label']}", f"{html.escape(l['title'])} · {len(lines)} linhas · copie à mão, devagar, letra por letra", W))
+    st.append(Band(f"Lines to copy · {en_label(l['label'])}", f"{html.escape(l['title'])} · {len(lines)} lines · copy by hand, slowly, letter by letter", W))
     st.append(Spacer(1, 12))
     rows = [[Paragraph(str(i), S['num']), Paragraph(html.escape(x), S['copy'])] for i, x in enumerate(lines, 1)]
     t = Table(rows, colWidths=[9 * mm, W - 9 * mm])
@@ -167,17 +171,17 @@ def lines_pdf(l, out):
                            ('LINEBELOW', (1, 0), (1, -1), 0.3, colors.HexColor('#e6e1d3'))]))
     st.append(t)
     st.append(Spacer(1, 10))
-    st.append(Paragraph(sym('☐ Copiei   ☐ Li em voz alta   ☐ Ouvi o áudio   Início: ______   Fim: ______'), S['body']))
-    st.append(Paragraph('<i>Dia difícil? Mínimo: 5 linhas. Nunca zero.</i>', S['small']))
+    st.append(Paragraph(sym('☐ Copied   ☐ Read aloud   ☐ Listened to the audio   Start: ______   End: ______'), S['body']))
+    st.append(Paragraph('<i>Hard day? Minimum: 5 lines. Never zero.</i>', S['small']))
     st.append(PageBreak())
-    st.append(Paragraph('Escreva aqui', S['h2']))
+    st.append(Paragraph('Write here', S['h2']))
     st.append(Ruled(len(lines), W, gap=27))
     d.build(st)
 
 
 def test_pdf(key, t, out):
     d = doc(out); W = d.width; st = []
-    st.append(Band(t['name'], f"{len(t['qs'])} questões · escolha A, B, C ou D · gabarito no fim", W))
+    st.append(Band(t['name'], f"{len(t['qs'])} questions · choose A, B, C or D · answer key at the end", W))
     sec = None
     for i, q in enumerate(t['qs'], 1):
         blk = []
@@ -188,7 +192,7 @@ def test_pdf(key, t, out):
         blk.append(Paragraph('   '.join(f"<b>{'ABCD'[j]})</b> {html.escape(o)}" for j, o in enumerate(q['opts'])), S['body']))
         st.append(KeepTogether(blk))
     st.append(PageBreak())
-    st.append(Paragraph('Gabarito', S['h2']))
+    st.append(Paragraph('Answer key', S['h2']))
     for i, q in enumerate(t['qs'], 1):
         st.append(Paragraph(f"<b>{i}. {'ABCD'[q['a']]}</b> — {html.escape(q['why'])}", S['small']))
     d.build(st)

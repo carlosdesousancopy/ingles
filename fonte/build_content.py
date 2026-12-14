@@ -21,7 +21,7 @@ for l in lessons:
 for c in cards:
     cid, tag, front, back, ans, box, last = c
     out['cards'].append({'id': cid, 'tag': tag, 'front': front, 'back': back, 'answer': ans, 'box': box, 'last': last})
-names = {'diag': 'Teste de diagnóstico', 'sim': 'Simulado completo'}
+names = {'diag': 'Diagnostic test', 'sim': 'Full practice test'}
 for k, secs in tests.items():
     qs = []
     for sec, instr, items in secs:
