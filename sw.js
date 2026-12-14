@@ -1,5 +1,5 @@
 // Guarda o app no aparelho para funcionar sem internet.
-const VERSION = 'ingles-v2';
+const VERSION = 'ingles-v3';
 const MEDIA = 'ingles-media-v1'; // áudios e PDFs, guardados quando usados ou com "Baixar tudo"
 const KEEP = [VERSION, MEDIA];
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './speech.js', './data/content.json', './manifest.webmanifest',
