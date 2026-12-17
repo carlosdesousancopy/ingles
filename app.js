@@ -130,6 +130,27 @@ function linesDone(l) { return (S.lines[l.id] || []).filter(Boolean).length; }
 function aud(l, f) { return `audio/${l.id}/${f}`; }
 const u2 = (i) => pad(i + 1);
 
+// ---------- arquivos (PDF e MP3) ----------
+// No app da tela de início do iPhone, abrir um PDF ou MP3 direto não tem como voltar.
+// Por isso eles abrem numa tela do próprio app, com botão de voltar e um botão para salvar/compartilhar.
+function fileHref(f, name) {
+  return '#/ver?' + new URLSearchParams({ f, n: name, b: location.hash || '#/hoje' }).toString();
+}
+function fileTile(f, name, ic, label, small) {
+  return `<a href="${esc(fileHref(f, name))}">${icon(ic)}<div>${label}<small>${small}</small></div></a>`;
+}
+let pdfLib = null;
+function loadPdfLib() {
+  if (pdfLib) return pdfLib;
+  pdfLib = new Promise((ok, bad) => {
+    const s = document.createElement('script'); s.src = 'vendor/pdfjs/pdf.min.js';
+    s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js'; ok(window.pdfjsLib); };
+    s.onerror = () => { pdfLib = null; bad(new Error('pdf.js')); };
+    document.head.appendChild(s);
+  });
+  return pdfLib;
+}
+
 // ---------- áudio ----------
 const P = { lesson: null, mode: 'n', unit: null, rate: 1 };
 function setMedia(title) {
@@ -193,6 +214,7 @@ function paintMini() {
 const routes = [];
 function route(re, fn) { routes.push([re, fn]); }
 function go() {
+  view.querySelectorAll('audio').forEach((a) => a.pause());
   const h = location.hash || '#/hoje';
   for (const [re, fn] of routes) {
     const m = h.match(re);
@@ -209,6 +231,58 @@ function head(title, backTo) {
   $('#title').textContent = title;
   const b = $('#back'); b.hidden = !backTo; b.onclick = () => { location.hash = backTo; };
 }
+
+// ARQUIVO: PDF ou MP3 dentro do app, com voltar
+route(/^#\/ver\?(.*)$/, (qs) => {
+  const q = new URLSearchParams(qs);
+  const f = q.get('f') || '', name = q.get('n') || f.split('/').pop();
+  let back = q.get('b') || '#/hoje';
+  if (!/^#\/[^?]*$/.test(back)) back = '#/hoje';
+  if (!/^(pdf|audio)\/[\w-]+(\/[\w-]+)?\.(pdf|mp3)$/.test(f)) { location.hash = back; return; }
+  const isPdf = f.endsWith('.pdf');
+  const type = isPdf ? 'application/pdf' : 'audio/mpeg';
+  head(name.replace(/\.(pdf|mp3)$/, ''), back);
+  view.innerHTML = `
+  <div class="row" style="margin-bottom:14px"><a class="btn gold grow" href="${esc(back)}">${icon('back')} Back</a><button class="btn grow" id="fshare" disabled>${icon('down')} Save / share</button></div>
+  <div id="fbody">${isPdf ? '<p class="muted" id="fmsg" style="text-align:center">Opening the PDF...</p><div class="pdfpages" id="pages"></div>'
+    : `<section class="card"><div class="tiny" style="margin-bottom:10px">${esc(name)}</div><audio id="faud" controls playsinline preload="auto" src="${esc(f)}" style="width:100%"></audio></section>`}</div>
+  <a class="btn block" href="${esc(back)}" style="margin-top:14px">${icon('back')} Back</a>`;
+  const shareBtn = $('#fshare'); let blob = null;
+  shareBtn.onclick = async () => {
+    if (!blob) return toast('Still loading, try again');
+    const file = new File([blob], name, { type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); } catch (e) { if (e.name !== 'AbortError') toast('Could not share'); }
+      return;
+    }
+    const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+  };
+  const fa = $('#faud'); if (fa) fa.onplay = () => player.pause();
+  const here = location.hash;
+  (async () => {
+    try { const r = await fetch(f); if (!r.ok) throw new Error(r.status); blob = await r.blob(); shareBtn.disabled = false; }
+    catch { if (isPdf && location.hash === here) $('#fmsg').textContent = 'Could not open the file. Check the internet and try again.'; return; }
+    if (!isPdf) return;
+    try {
+      const lib = await loadPdfLib();
+      const doc = await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false }).promise;
+      if (location.hash !== here) return;
+      $('#fmsg').remove();
+      const box = $('#pages'); const dpr = Math.min(2, window.devicePixelRatio || 1);
+      for (let i = 1; i <= doc.numPages; i++) {
+        if (location.hash !== here) return;
+        const page = await doc.getPage(i);
+        const w = box.clientWidth || 360; const vp1 = page.getViewport({ scale: 1 });
+        const vp = page.getViewport({ scale: (w / vp1.width) * dpr });
+        const c = document.createElement('canvas'); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+        box.appendChild(c);
+        await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      }
+    } catch { if (location.hash === here) { const m = $('#fmsg'); if (m) m.textContent = 'Could not show the PDF here. Use "Save / share" to open it.'; } }
+  })();
+  return back.startsWith('#/linhas') ? 'linhas' : back.startsWith('#/hoje') ? 'hoje' : 'aulas';
+});
 
 // HOJE
 route(/^#\/hoje$/, () => {
@@ -288,7 +362,7 @@ route(/^#\/testes$/, () => {
   view.innerHTML = seg('t') + Object.entries(C.tests).map(([k, t]) => {
     const b = S.tests[k];
     return `<a class="item" href="#/teste/${k}"><div class="badge">${t.qs.length}<br><small>questions</small></div><div class="grow"><div class="t">${esc(t.name)}</div><div class="s">${b ? `Best score: ${b.best} of ${t.qs.length}` : 'Not taken yet'}</div></div></a>`;
-  }).join('') + `<div class="dl">${Object.entries(C.tests).map(([k, t]) => `<a href="pdf/teste-${k}.pdf" download="${esc(t.name)}.pdf">${icon('pdf')}<div>${esc(t.name)}<small>PDF with answer key</small></div></a>`).join('')}</div>`;
+  }).join('') + `<div class="dl">${Object.entries(C.tests).map(([k, t]) => fileTile(`pdf/teste-${k}.pdf`, `${t.name}.pdf`, 'pdf', esc(t.name), 'PDF with answer key')).join('')}</div>`;
   bindSeg(); return 'aulas';
 });
 
@@ -324,10 +398,10 @@ route(/^#\/aula\/(\w+)(?:#(\w+))?$/, (id, anchor) => {
   <div class="grid2" style="margin-bottom:14px"><a class="btn" href="#/linhas/${l.id}">${icon('pen')} Lines</a><a class="btn" href="#/exercicio/${l.id}">${icon('book')} Exercises</a><a class="btn" href="#/falar/${l.id}/1">${icon('mic')} Speak</a><a class="btn" href="#/revisao">${icon('cards')} Review</a></div>
   <div class="sec-title">Download</div>
   <div class="dl">
-    <a href="pdf/${l.id}-aula.pdf" download="${esc(lbl(l))} - lesson.pdf">${icon('pdf')}<div>Lesson PDF<small>text, grammar, exercises</small></div></a>
-    <a href="pdf/${l.id}-linhas.pdf" download="${esc(lbl(l))} - lines.pdf">${icon('pen')}<div>Lines PDF<small>to copy by hand</small></div></a>
-    ${hasAudio ? `<a href="${aud(l, 'full.mp3')}" download="${esc(lbl(l))} - text.mp3">${icon('music')}<div>MP3 audio<small>normal speed</small></div></a>
-    <a href="${aud(l, 'lento.mp3')}" download="${esc(lbl(l))} - text slow.mp3">${icon('slow')}<div>MP3 audio<small>slow</small></div></a>` : ''}
+    ${fileTile(`pdf/${l.id}-aula.pdf`, `${lbl(l)} - lesson.pdf`, 'pdf', 'Lesson PDF', 'text, grammar, exercises')}
+    ${fileTile(`pdf/${l.id}-linhas.pdf`, `${lbl(l)} - lines.pdf`, 'pen', 'Lines PDF', 'to copy by hand')}
+    ${hasAudio ? `${fileTile(aud(l, 'full.mp3'), `${lbl(l)} - text.mp3`, 'music', 'MP3 audio', 'normal speed')}
+    ${fileTile(aud(l, 'lento.mp3'), `${lbl(l)} - text slow.mp3`, 'slow', 'MP3 audio', 'slow')}` : ''}
   </div>`;
   const sc = $('#setcur'); if (sc) sc.onclick = () => { S.current = l.id; save(); toast('This is today\'s lesson'); go(); };
   view.querySelectorAll('[data-play]').forEach((b) => (b.onclick = () => playLesson(l, b.dataset.play)));
@@ -447,7 +521,7 @@ route(/^#\/linhas\/(\w+)$/, (id) => {
   }
   view.innerHTML = `<section class="card"><div class="row between"><div><div class="tiny">TEXT TO COPY</div><h3 style="margin:2px 0">${esc(l.title)}</h3></div><b id="lcount"></b></div><div class="bar green" style="margin-top:10px"><i id="lbar"></i></div></section>
   <section class="card"><ul class="lines">${l.lines.map((x, i) => `<li data-i="${i}" class="${st[i] ? 'on' : ''}"><span class="n">${i + 1}</span><span class="tx">${esc(x)}</span><span class="chk ${st[i] ? 'on' : ''}">${st[i] ? icon('check') : ''}</span></li>`).join('')}</ul></section>
-  <div class="grid2"><a class="btn gold" href="pdf/${l.id}-linhas.pdf" download="${esc(lbl(l))} - lines.pdf">${icon('pdf')} PDF to print</a><button class="btn" id="reset">Start over</button></div>
+  <div class="grid2"><a class="btn gold" href="${esc(fileHref(`pdf/${l.id}-linhas.pdf`, `${lbl(l)} - lines.pdf`))}">${icon('pdf')} PDF to print</a><button class="btn" id="reset">Start over</button></div>
   <p class="tiny" style="text-align:center;margin-top:12px">Hard day? Minimum: 5 lines. Never zero.</p>`;
   view.querySelectorAll('.lines li').forEach((li) => (li.onclick = () => {
     const i = +li.dataset.i; st[i] = !st[i]; li.classList.toggle('on', st[i]);

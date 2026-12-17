@@ -1,9 +1,10 @@
 // Guarda o app no aparelho para funcionar sem internet.
-const VERSION = 'ingles-v6';
+const VERSION = 'ingles-v7';
 const MEDIA = 'ingles-media-v1'; // áudios e PDFs, guardados quando usados ou com "Baixar tudo"
 const KEEP = [VERSION, MEDIA];
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './speech.js', './data/content.json', './manifest.webmanifest',
-  './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
+  './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
+  './vendor/pdfjs/pdf.min.js', './vendor/pdfjs/pdf.worker.min.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
