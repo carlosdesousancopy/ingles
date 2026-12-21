@@ -1,0 +1,34 @@
+name: Aviso das 11h
+# Todo dia às 11h de Toronto abre um aviso no GitHub dizendo qual é a lição do dia.
+# O GitHub manda a notificação (app GitHub no iPhone, com notificações ligadas). Sem Claude, sem chave.
+on:
+  schedule:
+    - cron: "0 15 * * *"   # 11h em Toronto no horário de verão
+    - cron: "0 16 * * *"   # 11h em Toronto no inverno
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  aviso:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Só às 11h de Toronto
+        id: hora
+        run: |
+          H=$(TZ=America/Toronto date +%H)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$H" = "11" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Abrir o aviso
+        if: steps.hora.outputs.ok == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          DONO: ${{ github.repository_owner }}
+        run: |
+          python3 fonte/fila_util.py aviso > /tmp/aviso.txt
+          T=$(head -n 1 /tmp/aviso.txt)
+          B=$(tail -n +2 /tmp/aviso.txt)
+          gh label create aviso --repo "$REPO" --color FBCA04 --description "Aviso diário da lição" --force
+          for n in $(gh issue list --repo "$REPO" --label aviso --state open --json number -q '.[].number'); do gh issue close "$n" --repo "$REPO"; done
+          gh issue create --repo "$REPO" --title "$T" --body "@$DONO $B" --label aviso

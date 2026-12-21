@@ -1,0 +1,81 @@
+name: Liberar a próxima lição
+# O Carlos toca em "Lesson done" no app e cria o aviso "Done: <id>" no GitHub.
+# Esta Ação marca a lição como feita e publica a PRÓXIMA da fila no app. Sem Claude, sem chave.
+on:
+  issues:
+    types: [opened]
+  # O Albu pôs lições novas na fila: se a atual já foi feita, libera a próxima na hora.
+  push:
+    branches: [main]
+    paths: ["fonte/fila/[0-9]*.md"]
+  workflow_dispatch:
+    inputs:
+      licao:
+        description: "id da lição terminada (ex.: b1a)"
+        required: true
+permissions:
+  contents: write
+  issues: write
+  pages: write
+concurrency:
+  group: fila-de-licoes
+  cancel-in-progress: false
+jobs:
+  liberar:
+    # Só o dono do repositório libera lição (o repositório é público).
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event.issue.user.login == github.repository_owner && startsWith(github.event.issue.title, 'Done:'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Qual lição foi feita
+        id: id
+        env:
+          TITULO: ${{ github.event.issue.title }}
+          ENTRADA: ${{ inputs.licao }}
+        run: |
+          if [ -n "$ENTRADA" ]; then LID="$ENTRADA"; else LID="${TITULO#Done:}"; fi
+          LID=$(printf '%s' "$LID" | tr -cd 'a-z0-9')
+          echo "lid=$LID" >> "$GITHUB_OUTPUT"
+      - name: Marcar como feita e achar a próxima
+        id: fila
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then R=$(python3 fonte/fila_util.py pendente); else R=$(python3 fonte/fila_util.py liberar "${{ steps.id.outputs.lid }}"); fi
+          echo "$R"
+          echo "resultado=$R" >> "$GITHUB_OUTPUT"
+      - if: startsWith(steps.fila.outputs.resultado, 'PROXIMA ')
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Publicar a próxima lição no app
+        if: startsWith(steps.fila.outputs.resultado, 'PROXIMA ')
+        env:
+          R: ${{ steps.fila.outputs.resultado }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-liberation fonts-dejavu-core >/dev/null
+          python -m pip install -q -r fonte/requirements.txt
+          F="${R#PROXIMA }"
+          bash fonte/publicar.sh "$GITHUB_WORKSPACE/$F" | tee /tmp/publicar.txt
+          git mv "$F" fonte/fila/publicadas/
+      - name: Guardar no repositório
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Lição feita: ${{ steps.id.outputs.lid }}" || exit 0
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" >/dev/null 2>&1 || true
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Responder no aviso
+        if: github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ steps.fila.outputs.resultado }}
+        run: |
+          case "$R" in
+            PROXIMA*) MSG="Lição marcada como feita. A próxima já está no app (abra o app em 1 ou 2 minutos)." ;;
+            FILA_VAZIA) MSG="Lição marcada como feita. A fila está vazia: o Tenente Albu prepara as próximas no domingo." ;;
+            *) MSG="Nada liberado: ${R#IGNORADO }." ;;
+          esac
+          gh issue close "${{ github.event.issue.number }}" --repo "${{ github.repository }}" --comment "$MSG"

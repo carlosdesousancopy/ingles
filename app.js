@@ -330,7 +330,9 @@ route(/^#\/hoje$/, () => {
       `Sentences spoken today: ${d.said}. Review due: ${due} cards.`,
       S.ch[l.id] ? `Challenge:\n${S.ch[l.id]}` : 'Challenge: not written yet.',
       min ? 'Today was a hard day: I did the minimum.' : ''].filter(Boolean).join('\n');
-    copyText(txt).then(() => toast('Copied. Paste it in the Lieutenant\'s chat.'));
+    copyText(txt).then(() => toast('Tap "Create" on GitHub to unlock the next lesson.'));
+    // Libera a próxima lição: abre o aviso "Done: <id>" no GitHub; a Ação liberar-licao publica a próxima.
+    window.open(`https://github.com/carlosdesousancopy/ingles/issues/new?title=${encodeURIComponent(`Done: ${l.id}`)}&body=${encodeURIComponent(txt)}`, '_blank');
   };
   return 'hoje';
 });
