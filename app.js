@@ -284,6 +284,28 @@ route(/^#\/ver\?(.*)$/, (qs) => {
   return back.startsWith('#/linhas') ? 'linhas' : back.startsWith('#/hoje') ? 'hoje' : 'aulas';
 });
 
+// Libera a próxima lição no GitHub (Ação liberar-licao). Com a chave salva nos ajustes, vai direto;
+// sem chave, abre o aviso "Done: <id>" no GitHub para tocar em Create. A chave fica só neste aparelho.
+const GH_KEY = 'ingles-gh-token';
+async function liberarProxima(l, txt) {
+  const tok = (localStorage.getItem(GH_KEY) || '').trim();
+  if (!tok) {
+    toast('Tap "Create" on GitHub to unlock the next lesson.');
+    window.open(`https://github.com/carlosdesousancopy/ingles/issues/new?title=${encodeURIComponent(`Done: ${l.id}`)}&body=${encodeURIComponent(txt)}`, '_blank');
+    return;
+  }
+  try {
+    const r = await fetch('https://api.github.com/repos/carlosdesousancopy/ingles/actions/workflows/liberar-licao.yml/dispatches', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+      body: JSON.stringify({ ref: 'main', inputs: { licao: l.id } }),
+    });
+    if (r.status === 204) toast('Done! The next lesson arrives in 2 or 3 minutes.');
+    else if (r.status === 401 || r.status === 403 || r.status === 404) toast('GitHub refused the key. Check it in Settings.');
+    else toast(`GitHub error ${r.status}. Try again later.`);
+  } catch { toast('No internet. Try again when you are online.'); }
+}
+
 // HOJE
 route(/^#\/hoje$/, () => {
   head('English');
@@ -330,9 +352,8 @@ route(/^#\/hoje$/, () => {
       `Sentences spoken today: ${d.said}. Review due: ${due} cards.`,
       S.ch[l.id] ? `Challenge:\n${S.ch[l.id]}` : 'Challenge: not written yet.',
       min ? 'Today was a hard day: I did the minimum.' : ''].filter(Boolean).join('\n');
-    copyText(txt).then(() => toast('Tap "Create" on GitHub to unlock the next lesson.'));
-    // Libera a próxima lição: abre o aviso "Done: <id>" no GitHub; a Ação liberar-licao publica a próxima.
-    window.open(`https://github.com/carlosdesousancopy/ingles/issues/new?title=${encodeURIComponent(`Done: ${l.id}`)}&body=${encodeURIComponent(txt)}`, '_blank');
+    copyText(txt);
+    liberarProxima(l, txt);
   };
   return 'hoje';
 });
@@ -753,8 +774,12 @@ route(/^#\/ajustes$/, () => {
   <section class="card"><h3>Use offline</h3><p class="muted" style="margin-top:0">Downloads all the audio and PDFs to this device. Do it once on Wi-Fi.</p><button class="btn gold block" id="dlall">${icon('down')} Download everything</button><div class="bar" style="margin-top:10px"><i id="dlbar" style="width:0"></i></div><div class="tiny" id="dlmsg" style="margin-top:6px"></div></section>
   <section class="card"><h3>Save your progress</h3><p class="muted" style="margin-top:0">Your progress is kept only on this device. Export it now and then so you don't lose it.</p><div class="grid2"><button class="btn" id="exp">Export</button><label class="btn" style="cursor:pointer">Import<input type="file" id="imp" accept="application/json" hidden></label></div></section>
   ${S.noRecognition ? '<section class="card"><h3>Speech recognition</h3><p class="muted" style="margin-top:0">It is off because it failed on this device. You can try it again.</p><button class="btn block" id="sron">Try speech recognition again</button></section>' : ''}
+  <section class="card"><h3>GitHub key</h3><p class="muted" style="margin-top:0">With your key here, "Lesson done" unlocks the next lesson by itself. The key stays only on this device.</p><input type="password" id="ghkey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_..." style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line, #ccc);font-size:16px"><div class="grid2" style="margin-top:10px"><button class="btn gold" id="ghsave">Save key</button><button class="btn" id="ghdel">Remove key</button></div><div class="tiny" id="ghmsg" style="margin-top:6px"></div></section>
   <section class="card"><h3>Install on iPhone</h3><ol class="muted" style="margin:0;padding-left:20px"><li>Open this address in Safari.</li><li>Tap Share (the square with the arrow).</li><li>Tap “Add to Home Screen”.</li></ol></section>
   <section class="card"><h3>About</h3><p class="muted" style="margin:0">Lessons by Lieutenant Albu. Recorded voice: Kokoro (synthetic voice). ${C.lessons.length} lessons, ${C.cards.length} cards, ${Object.keys(C.tests).length} tests.</p></section>`;
+  $('#ghmsg').textContent = localStorage.getItem(GH_KEY) ? 'A key is saved on this device.' : 'No key saved.';
+  $('#ghsave').onclick = () => { const v = $('#ghkey').value.trim(); if (!/^(github_pat_|ghp_)/.test(v)) return toast('That does not look like a GitHub key'); localStorage.setItem(GH_KEY, v); $('#ghkey').value = ''; toast('Key saved'); go(); };
+  $('#ghdel').onclick = () => { localStorage.removeItem(GH_KEY); toast('Key removed'); go(); };
   const sr = $('#sron'); if (sr) sr.onclick = () => { S.noRecognition = false; save(); toast('Turned back on'); go(); };
   $('#exp').onclick = () => {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' }));
