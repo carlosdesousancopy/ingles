@@ -28,7 +28,8 @@ function baseB64(bytes) {
 class BaseErro extends Error { constructor(tipo, msg) { super(msg || tipo); this.tipo = tipo; } }
 
 // cfg: {app, repo, pasta, local, arquivo(chave,ent) -> nome do arquivo na pasta, vence?(chave,a,b) -> a | b | undefined,
-//       capturar(poe,b) lê o app e chama poe(...), aplicar(b) leva o que chegou para o app, primeira?(b,remoto), estado?(b)}
+//       capturar(poe,b) lê o app e chama poe(...), aplicar(b,mudou) leva os registros para o app,
+//       pastas? subpastas onde ficam os arquivos de registros, lapide?(v) o que guardar de um apagado, primeira?(b,remoto), anexos?}
 function criarBase(cfg) {
   const API = 'https://api.github.com/repos/' + cfg.repo;
   const aparelho = () => {
@@ -128,7 +129,7 @@ function criarBase(cfg) {
   const gravar = (caminho, conteudo, sha) => pedir('PUT', '/contents/' + caminho, { message: `${cfg.app}: ${b.dev}`, content: conteudo, ...(sha ? { sha } : {}) });
 
   async function rodada() {
-    const pastas = [...new Set([cfg.pasta, ...(cfg.pastas || []).map((p) => cfg.pasta + '/' + p)])];
+    const pastas = cfg.pastas ? cfg.pastas.map((p) => cfg.pasta + '/' + p) : [cfg.pasta];
     const la = {}; for (const p of pastas) for (const x of await listar(p)) if (x.name.endsWith('.json')) la[x.path] = x.sha;
     // 1. trazer o que mudou lá
     const veio = {}, textos = {};
