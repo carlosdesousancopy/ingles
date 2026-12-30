@@ -7,9 +7,11 @@ from common import SRC
 
 HEAD = re.compile(r'^#\s*Li[çc][ãa]o\s*:\s*(.+)$', re.I)
 FIELD = re.compile(r'^(R[óo]tulo|Tema|Murphy|ID)\s*:\s*(.+)$', re.I)
-SEC = re.compile(r'^##\s*(.+?)\s*$')
+SEC = re.compile(r'^##(?!#)\s*(.+?)\s*$')  # '### ...' fica dentro da seção (títulos da lição completa)
 SECS = {'ordem do dia': 'steps', 'texto': 'text', 'palavras': 'vocab', 'say it': 'say', 'gramatica': 'gram',
-        'gramática': 'gram', 'desafio': 'ch', 'exercicios': 'ex', 'exercícios': 'ex'}
+        'gramática': 'gram', 'desafio': 'ch', 'exercicios': 'ex', 'exercícios': 'ex',
+        'licao completa': 'lesson', 'lição completa': 'lesson', 'explicacao': 'lesson', 'explicação': 'lesson',
+        'the lesson': 'lesson'}
 
 
 def plain(s):
@@ -21,6 +23,37 @@ def to_html(s):
     s = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', s)
     s = re.sub(r'(?<!\*)\*(?!\s)(.+?)\*', r'<i>\1</i>', s)
     return re.sub(r'\s*\n\s*', '<br>', s)
+
+
+def lesson_html(lines):
+    """Seção opcional "## Lição completa": a explicação inteira, mostrada no app como na b1a.
+    ### Título    -> <h3>
+    > frase | nota -> exemplo (<p class="ex">frase <span>nota</span></p>)
+    | a | b |      -> linha de tabela
+    outra linha    -> parágrafo.  **negrito**, *itálico*."""
+    out, rows = [], []
+    def inline(t):
+        return to_html(t).replace('<br>', ' ')
+    def flush():
+        if rows:
+            out.append('<table>' + ''.join('<tr>' + ''.join(f'<td>{inline(c)}</td>' for c in r) + '</tr>' for r in rows) + '</table>')
+            rows.clear()
+    for raw in lines:
+        t = raw.strip()
+        if not t:
+            flush(); continue
+        if t.startswith('|'):
+            rows.append([c.strip() for c in t.strip('|').split('|')]); continue
+        flush()
+        if t.startswith('###'):
+            out.append(f'<h3>{inline(t.lstrip("#").strip())}</h3>')
+        elif t.startswith('>'):
+            frase, _, nota = t[1:].strip().partition(' | ')
+            out.append(f'<p class="ex">{inline(frase)}' + (f' <span>{inline(nota)}</span>' if nota.strip() else '') + '</p>')
+        else:
+            out.append(f'<p>{inline(t)}</p>')
+    flush()
+    return ''.join(out)
 
 
 def slug(label):
@@ -62,6 +95,7 @@ def parse(md):
     out['vocab'] = vocab
     out['say'] = plain(' '.join(l.strip() for l in buf.get('say', []) if l.strip()))
     out['gram'] = to_html('\n'.join(l for l in buf.get('gram', []) if l.strip()))
+    out['lesson'] = lesson_html(buf['lesson']) if buf.get('lesson') else ''
     out['ch'] = to_html(' '.join(l.strip() for l in buf.get('ch', []) if l.strip()))
     ex = []
     for e in item(buf.get('ex', [])):
@@ -85,7 +119,7 @@ def main(path):
     tag = a['label']
     L.append({'id': a['id'], 'label': a['label'], 'theme': a['theme'], 'title': a['title'], 'murphy': a['murphy'],
               'tags': [tag], 'text': a['text'], 'vocab': a['vocab'], 'say': a['say'], 'gram': a['gram'], 'ch': a['ch'],
-              'steps': a['steps']})
+              'steps': a['steps'], **({'lesson': a['lesson']} if a['lesson'] else {})})
     for i, (q, ans, answers) in enumerate(a['ex'], 1):
         C.append([f"en-{a['id']}-{i:02d}", tag, q, ans, answers, 1, ''])
     json.dump(L, open(os.path.join(SRC, 'lessons.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

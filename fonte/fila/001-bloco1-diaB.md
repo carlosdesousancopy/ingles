@@ -45,3 +45,39 @@ Write 2 sentences: one about something you **have learned** this month, one abou
 12. Fix the mistake. Type the whole sentence: *I have seen him yesterday.* | **I saw him yesterday.** | I saw him yesterday
 13. Fix the mistake. Type the whole sentence: *Did you have finished?* | **Have you finished?** | Have you finished; Did you finish
 14. Fix the mistake. Type the whole sentence: *The arm has retired in 2011.* | **The arm retired in 2011.** | The arm retired in 2011
+## Lição completa
+### What changes today
+In the last lesson you learned the **present perfect**. Today's question is: when do you use it, and when do you use the **past simple**? It depends on one thing: do you say (or ask) **when** it happened?
+### Past simple: a finished time
+Use it when the time is finished and clear: yesterday, last week, in 1981, two years ago, when...?
+> The first space shuttle **flew** in 1981. | The year is over.
+> I **called** my mother yesterday. | Yesterday is finished.
+> **When did** they **build** the station? | A "when" question asks about a finished time.
+### Present perfect: no finished time
+Use it when you don't say when, or when the period is still open (today, this month, so far). What matters is the result **now**.
+> The station **has had** many visitors. | So far. It is still there.
+> He **has broken** his phone. | He can't call you now.
+> I **haven't read** the news yet. | Until now.
+### Words that help you choose
+| **Past simple** | **Present perfect** |
+| yesterday · last Saturday | already · just · yet |
+| in 2011 · two years ago | so far · ever · never |
+| when...? | this week (not over yet) |
+### The trap
+> ✘ The shuttle has landed last night. | "Last night" is a finished time.
+> ✔ The shuttle **landed** last night.
+> ✘ When have you arrived?
+> ✔ When **did** you **arrive**? | "When" always takes the past simple.
+### A, an or the?
+The first time you talk about one thing, use **a** or **an**. When you talk about it again, or everyone knows which one, use **the**.
+> I saw **a** robot in the museum. **The** robot could write. | First a, then the.
+> **The** sun · **the** Earth | There is only one, so everyone knows which.
+Choose by the **sound**, not the letter:
+| **an** + vowel sound | **a** + consonant sound |
+| **an** apple · **an** hour | **a** car · **a** university |
+### Careful, Portuguese speakers
+In Portuguese, "já li esse livro" and "li esse livro no verão" use the same verb form. In English you choose:
+> ✔ I **have** already **read** that book. | No time given.
+> ✔ I **read** it last summer. | You say when.
+Portuguese also says "ela é médica", with no article. In English a job needs **a** or **an**:
+> ✔ She is **a** doctor. ✔ He is **an** artist.
