@@ -1,5 +1,5 @@
 // Guarda o app no aparelho para funcionar sem internet.
-const VERSION = 'ingles-v11';
+const VERSION = 'ingles-v12';
 const MEDIA = 'ingles-media-v1'; // áudios, PDFs, pinturas e fontes, guardados quando usados ou com "Baixar tudo"
 const KEEP = [VERSION, MEDIA];
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './speech.js', './data/content.json', './manifest.webmanifest',
@@ -7,8 +7,13 @@ const ASSETS = ['./', './index.html', './styles.css', './app.js', './speech.js',
   './vendor/pdfjs/pdf.min.js', './vendor/pdfjs/pdf.worker.min.js',
   './fonts/garamond-400-normal.woff2', './fonts/garamond-600-normal.woff2', './fonts/garamond-400-italic.woff2'];
 
+// As sete cidades da tela inicial: guardadas já na instalação, para abrir sem internet.
+const CIDADES = ['hoje', 'licoes', 'exercicios', 'testes', 'linhas', 'falar', 'ceu'].map((k) => new URL(`img/marca-${k}.jpg`, self.registration.scope).pathname);
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(Promise.all([
+    caches.open(VERSION).then((c) => c.addAll(ASSETS)),
+    caches.open(MEDIA).then((c) => Promise.all(CIDADES.map((p) => fetch(p).then((r) => (r.ok ? c.put(p, r) : null)).catch(() => null)))),
+  ]).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('ingles') && !KEEP.includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

@@ -321,68 +321,16 @@ async function liberarProxima(l, txt) {
   } catch { toast('No internet. Try again when you are online.'); }
 }
 
-// MEUS DESENHOS: as sete cidades em aquarela são de um produto que o Carlos comprou, por isso não vão para o
-// repositório público. Ele escolhe uma vez o arquivo (uma imagem com os sete desenhos lado a lado) e o app
-// guarda cada desenho só neste aparelho (IndexedDB). Sem o arquivo, cada marcador tem um fundo simples na cor da parte.
-const FOTO_ORDEM = ['hoje', 'licoes', 'exercicios', 'testes', 'linhas', 'falar', 'ceu'];
-const FOTOS = {};
-function fotoDB() {
-  return new Promise((ok, no) => {
-    if (!('indexedDB' in window)) return no(new Error('no indexedDB'));
-    const r = indexedDB.open('ingles-fotos', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('fotos');
-    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
-  });
-}
-async function fotoTx(mode, fn) {
-  const db = await fotoDB();
-  return new Promise((ok, no) => {
-    const tx = db.transaction('fotos', mode); const st = tx.objectStore('fotos'); let out;
-    Promise.resolve(fn(st)).then((v) => { out = v; });
-    tx.oncomplete = () => { db.close(); ok(out); }; tx.onerror = () => { db.close(); no(tx.error); };
-  });
-}
-async function carregarFotos() {
-  Object.keys(FOTOS).forEach((k) => { URL.revokeObjectURL(FOTOS[k]); delete FOTOS[k]; });
-  try {
-    const blobs = await fotoTx('readonly', (st) => Promise.all(FOTO_ORDEM.map((k) => new Promise((ok) => { const g = st.get(k); g.onsuccess = () => ok(g.result || null); g.onerror = () => ok(null); }))));
-    FOTO_ORDEM.forEach((k, i) => { if (blobs && blobs[i]) FOTOS[k] = URL.createObjectURL(blobs[i]); });
-  } catch {}
-}
-function lerImagem(file) {
-  return new Promise((ok, no) => {
-    const u = URL.createObjectURL(file); const im = new Image();
-    im.onload = () => ok({ im, u }); im.onerror = () => { URL.revokeObjectURL(u); no(new Error('not an image')); };
-    im.src = u;
-  });
-}
-async function guardarFotos(file) {
-  const { im, u } = await lerImagem(file);
-  try {
-    const W = im.naturalWidth, H = im.naturalHeight, w = W / 7, ratio = w / H;
-    if (ratio < 0.38 || ratio > 0.56) throw new Error('shape');
-    const blobs = [];
-    for (let k = 0; k < 7; k++) {
-      const c = document.createElement('canvas'); c.width = Math.round(w); c.height = H;
-      c.getContext('2d').drawImage(im, Math.round(k * w), 0, Math.round(w), H, 0, 0, c.width, c.height);
-      blobs.push(await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.86)));
-    }
-    if (blobs.some((b) => !b)) throw new Error('canvas');
-    await fotoTx('readwrite', (st) => { FOTO_ORDEM.forEach((k, i) => st.put(blobs[i], k)); });
-  } finally { URL.revokeObjectURL(u); }
-  await carregarFotos();
-}
-async function apagarFotos() {
-  try { await fotoTx('readwrite', (st) => { FOTO_ORDEM.forEach((k) => st.delete(k)); }); } catch {}
-  await carregarFotos();
-}
+// Cidades em aquarela dos marcadores: imagens do próprio Carlos (img/marca-*.jpg), para todos, também sem internet.
+// A versão anterior guardava desenhos comprados só no aparelho ("My pictures"); o que ficou guardado lá é apagado.
+function apagarFotosAntigas() { try { if ('indexedDB' in window) indexedDB.deleteDatabase('ingles-fotos'); } catch {} }
 
 // Tela inicial: marca-páginas lado a lado que rolam, fundo claro como na foto, a cidade inteira atrás e a obra num quadro pequeno (escolha do Carlos, 28/12/2026)
 const BOTOES = [['Today', '#/licao', 'hoje', '#477f9e'], ['Lessons', '#/aulas', 'licoes', '#a56a26'], ['Exercises', '#/exercicios', 'exercicios', '#2f7f86'], ['Tests', '#/testes', 'testes', '#8a6d2f'], ['Lines', '#/linhas', 'linhas', '#9a4630'], ['Speak', '#/falar', 'falar', '#62588f'], ['Review', '#/revisao', 'ceu', '#b4532a']];
 let vez = 0;
 route(/^#\/hoje$/, () => {
   head('English');
-  view.innerHTML = `<nav class="roda" aria-label="Sections">${BOTOES.map(([n, h, img, tom]) => `<a class="cidade" href="${h}" draggable="false" style="--tom:${tom}">${FOTOS[img] ? `<img class="atras" src="${FOTOS[img]}" width="780" height="1688" alt="" draggable="false">` : '<span class="atras simples"></span>'}<span class="quadro"><img src="img/obra-${img}.jpg" width="900" height="900" alt="" draggable="false"></span><b>${n}</b></a>`).join('')}</nav>
+  view.innerHTML = `<nav class="roda" aria-label="Sections">${BOTOES.map(([n, h, img, tom]) => `<a class="cidade" href="${h}" draggable="false" style="--tom:${tom}"><img class="atras" src="img/marca-${img}.jpg" width="780" height="1688" alt="" draggable="false"><span class="quadro"><img src="img/obra-${img}.jpg" width="900" height="900" alt="" draggable="false"></span><b>${n}</b></a>`).join('')}</nav>
   <button class="seta e" aria-label="Previous">${icon('next')}</button><button class="seta d" aria-label="Next">${icon('next')}</button>
   <div class="pontos">${BOTOES.map(([n]) => `<button aria-label="Show ${n}"><i></i></button>`).join('')}</div>`;
   const roda = $('.roda'), telas = [...view.querySelectorAll('.cidade')], pts = [...view.querySelectorAll('.pontos button')], [ant, prox] = view.querySelectorAll('.seta');
@@ -984,19 +932,10 @@ route(/^#\/ajustes$/, () => {
   view.innerHTML = `
   <section class="card"><h3>Use offline</h3><p class="muted" style="margin-top:0">Downloads all the audio and PDFs to this device. Do it once on Wi-Fi.</p><button class="btn gold block" id="dlall">${icon('down')} Download everything</button><div class="bar" style="margin-top:10px"><i id="dlbar" style="width:0"></i></div><div class="tiny" id="dlmsg" style="margin-top:6px"></div></section>
   <section class="card"><h3>Save your progress</h3><p class="muted" style="margin-top:0">Your progress is kept only on this device. Export it now and then so you don't lose it.</p><div class="grid2"><button class="btn" id="exp">Export</button><label class="btn" style="cursor:pointer">Import<input type="file" id="imp" accept="application/json" hidden></label></div></section>
-  <section class="card"><h3>My pictures</h3><p class="muted" style="margin-top:0">The city drawings behind the bookmarks stay only on this device. Choose the pictures file once, and they show even without internet.</p><div class="tiny" id="fotomsg" style="margin-bottom:10px">${Object.keys(FOTOS).length === 7 ? 'Your pictures are saved on this device.' : 'No pictures saved yet. The bookmarks use a plain background.'}</div><div class="grid2"><label class="btn gold" style="cursor:pointer">Choose file<input type="file" id="fotofile" accept="image/*" hidden></label><button class="btn" id="fotodel" ${Object.keys(FOTOS).length ? '' : 'disabled'}>Remove</button></div></section>
   ${S.noRecognition ? '<section class="card"><h3>Speech recognition</h3><p class="muted" style="margin-top:0">It is off because it failed on this device. You can try it again.</p><button class="btn block" id="sron">Try speech recognition again</button></section>' : ''}
   <section class="card"><h3>GitHub key</h3><p class="muted" style="margin-top:0">With your key here, "Lesson done" unlocks the next lesson by itself. The key stays only on this device.</p><input type="password" id="ghkey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_..." style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line, #ccc);font-size:16px"><div class="grid2" style="margin-top:10px"><button class="btn gold" id="ghsave">Save key</button><button class="btn" id="ghdel">Remove key</button></div><div class="tiny" id="ghmsg" style="margin-top:6px"></div></section>
   <section class="card"><h3>Install on iPhone</h3><ol class="muted" style="margin:0;padding-left:20px"><li>Open this address in Safari.</li><li>Tap Share (the square with the arrow).</li><li>Tap “Add to Home Screen”.</li></ol></section>
   <section class="card"><h3>About</h3><p class="muted" style="margin:0">Lessons by Lieutenant Albu. Recorded voice: Kokoro (synthetic voice). ${C.lessons.length} lessons, ${C.cards.length} cards, ${Object.keys(C.tests).length} tests.</p></section>`;
-  $('#fotofile').onchange = async (e) => {
-    const f = e.target.files[0]; if (!f) return;
-    $('#fotomsg').textContent = 'Saving...';
-    try { await guardarFotos(f); toast('Pictures saved'); go(); }
-    catch (err) { $('#fotomsg').textContent = err && err.message === 'shape' ? 'This is not the pictures file. Choose the file with the seven drawings side by side.' : 'Could not save the pictures on this device. Try again.'; }
-    e.target.value = '';
-  };
-  $('#fotodel').onclick = async () => { if (!confirm('Remove your pictures from this device?')) return; await apagarFotos(); toast('Pictures removed'); go(); };
   $('#ghmsg').textContent = localStorage.getItem(GH_KEY) ? 'A key is saved on this device.' : 'No key saved.';
   $('#ghsave').onclick = () => { const v = $('#ghkey').value.trim(); if (!/^(github_pat_|ghp_)/.test(v)) return toast('That does not look like a GitHub key'); localStorage.setItem(GH_KEY, v); $('#ghkey').value = ''; toast('Key saved'); go(); };
   $('#ghdel').onclick = () => { localStorage.removeItem(GH_KEY); toast('Key removed'); go(); };
@@ -1047,7 +986,7 @@ async function start() {
   if (!S.current || !lesson(S.current)) S.current = latest;
   save();
   paintChip();
-  await carregarFotos();
+  apagarFotosAntigas();
   window.addEventListener('hashchange', go);
   go();
   if (novaAula) toast('New lesson from the Lieutenant: ' + lbl(currentLesson()));
