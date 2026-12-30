@@ -470,7 +470,7 @@ function lessonItem(l, href, sub) {
 }
 route(/^#\/aulas$/, () => {
   head('Lessons', '#/hoje');
-  view.innerHTML = tela('licoes', 'Lessons') + `<div class="list">${C.lessons.slice().reverse().map((l) => lessonItem(l, `#/aula/${l.id}`, `${esc(l.theme)}, ${esc(l.murphy)}${S.heardAudio[l.id] ? ', listened' : ''}`)).join('')}</div>`;
+  view.innerHTML = tela('licoes', 'Lessons') + `<div class="list">${C.lessons.slice().reverse().map((l) => lessonItem(l, `#/aula/${l.id}`, `${esc(l.theme)}${S.heardAudio[l.id] ? ', listened' : ''}`)).join('')}</div>`;
   return 'aulas';
 });
 route(/^#\/exercicios$/, () => {
@@ -513,7 +513,7 @@ route(/^#\/aula\/(\w+)(?:#(\w+))?$/, (id, anchor) => {
   const hasAudio = !!l.meta;
   view.innerHTML = `
   <section class="card rosto"><div>
-    <div class="tiny">${esc(l.theme)}, ${esc(l.murphy)}</div>
+    <div class="tiny">${esc(l.theme)}</div>
     <h2 style="margin:4px 0 6px">${esc(l.title)}</h2>
     ${l.id === currentLesson().id ? '<span class="pill a">Today\'s lesson</span>' : `<button class="btn sm" id="setcur">Study this one today</button>`}
   </div></section>

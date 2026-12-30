@@ -131,7 +131,7 @@ def en_label(s):
 def lesson_pdf(l, cards, out):
     d = doc(out); W = d.width; st = []
     st.append(Band(f"{en_label(l['label'])} · {html.escape(l['title'])}",
-                   f"{l['theme']} · Murphy {l['murphy']} · Lieutenant Albu · English", W))
+                   f"{l['theme']} · Lieutenant Albu · English", W))
     st.append(Spacer(1, 8))
     if l.get('steps'):
         st.append(boxed([Paragraph(sym(f"<b>{i}.</b> {s}" if not s.startswith('<i>') else s), S['body']) for i, s in enumerate(l['steps'], 1)]))
