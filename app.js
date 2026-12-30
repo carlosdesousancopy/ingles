@@ -74,7 +74,7 @@ function insignia(i) {
 
 function blank() { return { v: 1, xp: 0, current: null, minimal: false, log: {}, lines: {}, said: {}, heardAudio: {}, ch: {}, cards: {}, ex: {}, tests: {} }; }
 function load() { try { return Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { return blank(); } }
-function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); B?.mudou(); }
 function day(d = today()) { return (S.log[d] ||= { xp: 0, lines: 0, said: 0, cards: 0, ex: 0, listened: [], ch: false }); }
 function addXP(n, what) {
   const before = rankOf(S.xp);
@@ -96,6 +96,123 @@ function levelUp(i) {
   el.addEventListener('click', () => el.remove()); document.body.appendChild(el);
 }
 function paintChip() { const r = rankOf(S.xp); $('#xpchip').innerHTML = `${icon('star', 'style="width:14px;height:14px"')} ${S.xp} XP`; $('#xpchip').title = RANKS[r][0]; }
+
+// ---------- base de dados (base.js) ----------
+// Guarda o progresso no repositório particular base-apps e junta iPhone, iPad e computador.
+// Aqui fica só a tradução entre o S deste app e os registros. S continua inteiro neste aparelho.
+let B = null, basePinta = () => {};
+const CONTA = ['xp', 'lines', 'said', 'cards', 'ex', 'tests']; // contas do dia: cada aparelho guarda a sua parte e o total é a soma
+const novoDia = () => ({ xp: 0, lines: 0, said: 0, cards: 0, ex: 0, listened: [], ch: false });
+function partesDoDia(reg, menos) { // {dia: {xp: soma dos aparelhos, ...}}
+  const r = {};
+  for (const k in reg) { const [t, d, ap] = k.split('/'); if (t !== 'dia' || ap === menos) continue; const o = (r[d] ||= {}); CONTA.forEach((c) => { if (reg[k].v[c]) o[c] = (o[c] || 0) + reg[k].v[c]; }); }
+  return r;
+}
+const xpFora = (reg, menos) => Object.keys(reg).reduce((n, k) => (k.startsWith('xpfora/') && k !== 'xpfora/' + menos ? n + reg[k].v : n), 0);
+const textoDaLicao = (reg, id) => Object.keys(reg).filter((k) => k.startsWith(`desafio/${id}/`)).map((k) => reg[k]).sort((a, z) => z.t - a.t || (a.d < z.d ? 1 : -1))[0]; // o mais novo; os outros ficam guardados
+const REGRAS = {
+  capturar(poe, tira, b) {
+    const reg = b.reg, outros = partesDoDia(reg, b.dev); let soma = 0;
+    for (const [d, g] of Object.entries(S.log)) {
+      const k = `dia/${d}/${b.dev}`, antes = reg[k]?.v || {}, meu = {};
+      CONTA.forEach((c) => { const n = Math.max(antes[c] || 0, (g[c] || 0) - (outros[d]?.[c] || 0)); if (n > 0) meu[c] = n; });
+      if (Object.keys(meu).length) poe(k, meu);
+      soma += g.xp || 0;
+      (g.listened || []).forEach((l) => poe(`ouviu/${d}/${l}`, true));
+      if (g.ch) poe(`escreveu/${d}`, true);
+      if (g.marks) {
+        Object.entries(g.marks).forEach(([m, v]) => poe(`marca/${d}/${m}`, !!v));
+        for (const m in reg) if (m.startsWith(`marca/${d}/`) && !(m.slice(`marca/${d}/`.length) in g.marks)) tira(m);
+      }
+    }
+    const fora = Math.max(reg['xpfora/' + b.dev]?.v || 0, S.xp - soma - xpFora(reg, b.dev)); if (fora > 0) poe('xpfora/' + b.dev, fora);
+    for (const [l, a] of Object.entries(S.lines)) {
+      for (let i = 0; i < a.length; i++) if (a[i] || reg[`linha/${l}/${i}`]) poe(`linha/${l}/${i}`, !!a[i]);
+      for (const k in reg) if (k.startsWith(`linha/${l}/`) && +k.split('/')[2] >= a.length) poe(k, false); // "Start over"
+    }
+    for (const [l, o] of Object.entries(S.said)) for (const i in o) poe(`fala/${l}/${i}`, o[i]);
+    for (const l in S.heardAudio) if (S.heardAudio[l]) poe(`audio/${l}`, true);
+    for (const [l, t] of Object.entries(S.ch)) { const m = textoDaLicao(reg, l); if (m ? m.v !== t : t) poe(`desafio/${l}/${b.dev}`, t, { forca: true }); }
+    for (const [c, v] of Object.entries(S.cards)) poe(`cartao/${c}`, v, { antigo: Date.parse(v.last) || 1 });
+    for (const [l, v] of Object.entries(S.ex)) poe(`exercicio/${l}`, v);
+    for (const [k, v] of Object.entries(S.tests)) poe(`teste/${k}`, v);
+    if (S.current) poe('ajuste/licao', S.current);
+    if (S.minimal || reg['ajuste/leve']) poe('ajuste/leve', !!S.minimal);
+  },
+  // Escreve dentro do S que já existe (as telas abertas seguram pedaços dele). Nunca tira nada que só está aqui.
+  aplicar(b, mudou) {
+    const reg = b.reg, dias = partesDoDia(reg); let xp = xpFora(reg);
+    for (const d in dias) { const g = (S.log[d] ||= novoDia()); CONTA.forEach((c) => { if (c in dias[d]) g[c] = dias[d][c]; }); xp += dias[d].xp || 0; }
+    S.xp = xp;
+    for (const k in reg) {
+      const e = reg[k], p = k.split('/'), [t, a, c] = p;
+      if (t === 'ouviu') { const g = (S.log[a] ||= novoDia()); g.listened ||= []; if (!g.listened.includes(c)) g.listened.push(c); }
+      else if (t === 'escreveu') (S.log[a] ||= novoDia()).ch = true;
+      else if (t === 'marca') { const m = ((S.log[a] ||= novoDia()).marks ||= {}), q = p.slice(2).join('/'); if (e.x) delete m[q]; else m[q] = e.v; }
+      else if (t === 'linha') { const l = (S.lines[a] ||= []); while (l.length <= +c) l.push(false); l[+c] = e.v; }
+      else if (t === 'fala') (S.said[a] ||= {})[c] = e.v;
+      else if (t === 'audio') S.heardAudio[a] = true;
+      else if (t === 'desafio') S.ch[a] = textoDaLicao(reg, a).v;
+      else if (t === 'cartao') S.cards[p.slice(1).join('/')] = { ...e.v };
+      else if (t === 'exercicio') S.ex[a] = { ...e.v };
+      else if (t === 'teste') S.tests[a] = { ...e.v };
+    }
+    if (reg['ajuste/licao'] && lesson(reg['ajuste/licao'].v)) S.current = reg['ajuste/licao'].v;
+    if (reg['ajuste/leve']) S.minimal = reg['ajuste/leve'].v;
+    if (b.ligado) S.junto = true; // a partir daqui este S já tem a soma dos outros aparelhos
+    localStorage.setItem(KEY, JSON.stringify(S));
+    if (mudou) { paintChip(); if (/^#\/(licao|aulas|exercicios|testes|linhas|falar|revisao|progresso)$/.test(location.hash)) { const y = window.scrollY; go(); window.scrollTo(0, y); } }
+  },
+  // Primeira ligação deste aparelho: um dia igual ao de lá é cópia (progresso exportado e importado), não estudo a mais
+  primeira(b, la) {
+    const outros = partesDoDia(la);
+    for (const k of Object.keys(b.reg)) {
+      const [t, d, ap] = k.split('/'); if (t !== 'dia' || ap !== b.dev || !outros[d]) continue;
+      const v = b.reg[k].v, igual = CONTA.every((c) => (v[c] || 0) === (outros[d][c] || 0));
+      if (S.junto || igual) { const r = {}; CONTA.forEach((c) => { const n = (v[c] || 0) - (outros[d][c] || 0); if (n > 0) r[c] = n; }); if (Object.keys(r).length) b.reg[k].v = r; else delete b.reg[k]; }
+    }
+    const x = b.reg['xpfora/' + b.dev]; if (x) { x.v -= xpFora(la); if (x.v <= 0) delete b.reg['xpfora/' + b.dev]; }
+  },
+  // Recordes valem pelo maior; o resto, pelo mais novo
+  vence(k, a, z) {
+    const n = k.startsWith('fala/') ? (e) => e.v : k.startsWith('exercicio/') ? (e) => e.v.right : k.startsWith('teste/') ? (e) => e.v.best : null;
+    if (n) return n(a) === n(z) ? undefined : n(a) > n(z) ? a : z;
+    if (k.startsWith('dia/') || k.startsWith('xpfora/')) { const s = (e) => (typeof e.v === 'number' ? e.v : CONTA.reduce((m, c) => m + (e.v[c] || 0), 0)); return s(a) === s(z) ? undefined : s(a) > s(z) ? a : z; }
+  },
+};
+const BASE_AVISO = {
+  'sem-chave': 'No key saved on this device.', rede: 'No internet. It will be sent later.', chave: 'GitHub did not accept the key. It may have expired: make a new one and save it here.',
+  acesso: 'This key cannot see the folder "base-apps". Check the repository chosen for the key.', permissao: 'This key can read but not write. It needs Contents: Read and write.',
+  publico: 'The folder "base-apps" is public, so nothing was sent. Make it private first.', limite: 'GitHub asked to wait a little. It will be sent later.',
+  corrompido: 'The saved file could not be read, so nothing was sent and nothing was changed.', versao: 'The saved file is from a newer app. Close the app and open it again.',
+};
+const baseAviso = (e) => BASE_AVISO[e] || 'GitHub did not answer well. It will try again later.';
+function baseEstado() {
+  const e = B.estado(); if (!e.ligada) return 'Off. Your progress is only on this device.';
+  if (e.erro) return baseAviso(e.erro);
+  if (e.indo && !e.ok) return 'Connecting...';
+  const q = e.ok ? new Date(e.ok) : null, h = q && `${today(q) === today() ? 'today' : `${MESES[q.getMonth()]} ${q.getDate()}`}, ${pad(q.getHours())}:${pad(q.getMinutes())}`;
+  return `${q ? `Last saved in GitHub: ${h}.` : 'Not sent yet.'}${e.pendente ? ' New progress waiting to be sent.' : ''}`;
+}
+// Importar um arquivo junta com o que já existe: fica o maior de cada conta, e nada daqui some
+function juntaProgresso(d) {
+  const somaDias = (o) => Object.values(o.log || {}).reduce((n, g) => n + (g.xp || 0), 0);
+  const fora = Math.max(0, S.xp - somaDias(S), (d.xp || 0) - somaDias(d)); // XP que não está em dia nenhum
+  for (const [k, g] of Object.entries(d.log || {})) {
+    const m = (S.log[k] ||= novoDia());
+    CONTA.forEach((c) => { if ((g[c] || 0) > (m[c] || 0)) m[c] = g[c]; });
+    m.listened = [...new Set([...(m.listened || []), ...(g.listened || [])])]; m.ch = !!(m.ch || g.ch);
+    if (g.marks) m.marks = { ...g.marks, ...m.marks };
+  }
+  S.xp = somaDias(S) + fora;
+  for (const [l, a] of Object.entries(d.lines || {})) { const m = (S.lines[l] ||= []); for (let i = 0; i < a.length; i++) m[i] = !!(m[i] || a[i]); }
+  for (const [l, o] of Object.entries(d.said || {})) { const m = (S.said[l] ||= {}); for (const i in o) m[i] = Math.max(m[i] ?? 0, o[i]); }
+  Object.assign(S.heardAudio, d.heardAudio);
+  for (const [l, t] of Object.entries(d.ch || {})) if (!S.ch[l]) S.ch[l] = t;
+  for (const [c, v] of Object.entries(d.cards || {})) if (!S.cards[c] || v.last > S.cards[c].last) S.cards[c] = v;
+  for (const [l, v] of Object.entries(d.ex || {})) if (!S.ex[l] || v.right > S.ex[l].right) S.ex[l] = v;
+  for (const [k, v] of Object.entries(d.tests || {})) if (!S.tests[k] || v.best > S.tests[k].best) S.tests[k] = v;
+}
 
 // ---------- revisão (Leitner, igual ao app Revisão Leitner) ----------
 function cardState(c) { return S.cards[c.id] || { box: c.box, last: c.last }; }
@@ -861,7 +978,7 @@ route(/^#\/revisao$/, () => {
   <section class="card"><h3>How it works</h3><p class="muted" style="margin:0">Right answer: the card moves up one box. Wrong answer: it goes back to box 1. Box 1 every day, box 2 on Tuesday, Thursday and Saturday, box 3 on Sunday. Today: ${plan}.</p></section>
   <section class="card"><h3>Free practice</h3><p class="muted" style="margin-top:0">Practice any group without changing the boxes.</p><select id="tg" style="width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:8px"><option value="">All cards (${C.cards.length})</option>${tags.map((t) => `<option value="${esc(t)}">${esc(tagLbl(t))}</option>`).join('')}</select><button class="btn block" style="margin-top:10px" id="free">Practice</button></section>
   <a class="item" href="#/progresso"><div class="grow"><div class="t">Progress</div><div class="s">${RANKS[rankOf(S.xp)][0]}, ${S.xp} XP</div></div></a>
-  <a class="item" href="#/ajustes"><div class="grow"><div class="t">Settings</div><div class="s">Offline use, backup and key</div></div></a>`;
+  <a class="item" href="#/ajustes"><div class="grow"><div class="t">Settings</div><div class="s">${B?.estado().ligada && B.estado().erro ? esc(baseEstado()) : 'Offline use, saving in GitHub and key'}</div></div></a>`;
   constancia($('#constancia'));
   $('#free').onclick = () => { location.hash = '#/revisao/livre/' + encodeURIComponent($('#tg').value || 'todos'); };
   return 'revisao';
@@ -931,14 +1048,23 @@ route(/^#\/ajustes$/, () => {
   head('Settings', '#/revisao');
   view.innerHTML = `
   <section class="card"><h3>Use offline</h3><p class="muted" style="margin-top:0">Downloads all the audio and PDFs to this device. Do it once on Wi-Fi.</p><button class="btn gold block" id="dlall">${icon('down')} Download everything</button><div class="bar" style="margin-top:10px"><i id="dlbar" style="width:0"></i></div><div class="tiny" id="dlmsg" style="margin-top:6px"></div></section>
-  <section class="card"><h3>Save your progress</h3><p class="muted" style="margin-top:0">Your progress is kept only on this device. Export it now and then so you don't lose it.</p><div class="grid2"><button class="btn" id="exp">Export</button><label class="btn" style="cursor:pointer">Import<input type="file" id="imp" accept="application/json" hidden></label></div></section>
+  ${B ? `<section class="card"><h3>Save in GitHub</h3><p class="muted" style="margin-top:0">Your progress goes to your private folder and comes back on iPhone, iPad and computer. This device also keeps its own copy.</p><p id="bst" role="status" style="font-weight:600"></p>${B.estado().ligada ? '<div class="grid2"><button class="btn gold" id="bnow">Save now</button><button class="btn" id="bdel">Remove key</button></div>' : `<input type="password" id="bkey" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Key for saving" placeholder="github_pat_..." style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line, #ccc);font-size:16px"><button class="btn gold block" id="bsave" style="margin-top:10px">Save key and connect</button>`}</section>` : ''}
+  <section class="card"><h3>Copy in a file</h3><p class="muted" style="margin-top:0">An extra copy of your progress. Importing a file adds to what is here and deletes nothing.</p><div class="grid2"><button class="btn" id="exp">Export</button><label class="btn" style="cursor:pointer">Import<input type="file" id="imp" accept="application/json" hidden></label></div></section>
   ${S.noRecognition ? '<section class="card"><h3>Speech recognition</h3><p class="muted" style="margin-top:0">It is off because it failed on this device. You can try it again.</p><button class="btn block" id="sron">Try speech recognition again</button></section>' : ''}
-  <section class="card"><h3>GitHub key</h3><p class="muted" style="margin-top:0">With your key here, "Lesson done" unlocks the next lesson by itself. The key stays only on this device.</p><input type="password" id="ghkey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_..." style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line, #ccc);font-size:16px"><div class="grid2" style="margin-top:10px"><button class="btn gold" id="ghsave">Save key</button><button class="btn" id="ghdel">Remove key</button></div><div class="tiny" id="ghmsg" style="margin-top:6px"></div></section>
+  <section class="card"><h3>Key for "Lesson done"</h3><p class="muted" style="margin-top:0">With this key, "Lesson done" unlocks the next lesson by itself. The key stays only on this device.</p><input type="password" id="ghkey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_..." style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line, #ccc);font-size:16px"><div class="grid2" style="margin-top:10px"><button class="btn gold" id="ghsave">Save key</button><button class="btn" id="ghdel">Remove key</button></div><div class="tiny" id="ghmsg" style="margin-top:6px"></div></section>
   <section class="card"><h3>Install on iPhone</h3><ol class="muted" style="margin:0;padding-left:20px"><li>Open this address in Safari.</li><li>Tap Share (the square with the arrow).</li><li>Tap “Add to Home Screen”.</li></ol></section>
   <section class="card"><h3>About</h3><p class="muted" style="margin:0">Lessons by Lieutenant Albu. Recorded voice: Kokoro (synthetic voice). ${C.lessons.length} lessons, ${C.cards.length} cards, ${Object.keys(C.tests).length} tests.</p></section>`;
   $('#ghmsg').textContent = localStorage.getItem(GH_KEY) ? 'A key is saved on this device.' : 'No key saved.';
   $('#ghsave').onclick = () => { const v = $('#ghkey').value.trim(); if (!/^(github_pat_|ghp_)/.test(v)) return toast('That does not look like a GitHub key'); localStorage.setItem(GH_KEY, v); $('#ghkey').value = ''; toast('Key saved'); go(); };
   $('#ghdel').onclick = () => { localStorage.removeItem(GH_KEY); toast('Key removed'); go(); };
+  if (B) {
+    const st = $('#bst'), pinta = () => { if (st.isConnected) st.textContent = baseEstado(); }; pinta(); basePinta = pinta;
+    const bs = $('#bsave'), bn = $('#bnow'), bd = $('#bdel');
+    const vai = async (p, b) => { b.disabled = true; st.textContent = 'Connecting...'; const r = await p; toast(r.ok ? 'Saved in GitHub' : 'Not saved in GitHub yet'); if (location.hash === '#/ajustes') go(); };
+    if (bs) bs.onclick = () => { const v = $('#bkey').value.trim(); if (!/^(github_pat_|ghp_)/.test(v)) return toast('That does not look like a GitHub key'); vai(B.ligar(v), bs); };
+    if (bn) bn.onclick = () => vai(B.sincronizar(), bn);
+    if (bd) bd.onclick = () => { B.desligar(); toast('Key removed. Your progress stays here.'); go(); };
+  }
   const sr = $('#sron'); if (sr) sr.onclick = () => { S.noRecognition = false; save(); toast('Turned back on'); go(); };
   $('#exp').onclick = () => {
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' }));
@@ -946,7 +1072,7 @@ route(/^#\/ajustes$/, () => {
   };
   $('#imp').onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
-    try { const d = JSON.parse(await f.text()); if (typeof d.xp !== 'number') throw 0; S = Object.assign(blank(), d); save(); paintChip(); toast('Progress imported'); }
+    try { const d = JSON.parse(await f.text()); if (typeof d.xp !== 'number') throw 0; juntaProgresso(d); save(); paintChip(); toast('Progress imported'); }
     catch { toast('Invalid file'); }
   };
   $('#dlall').onclick = async () => {
@@ -984,11 +1110,16 @@ async function start() {
   if (S.seenLatest && S.seenLatest !== latest && lesson(latest)) { S.current = latest; novaAula = true; }
   S.seenLatest = latest;
   if (!S.current || !lesson(S.current)) S.current = latest;
+  if (typeof criarBase === 'function') {
+    B = criarBase({ app: 'ingles', repo: 'carlosdesousancopy/base-apps', pasta: 'ingles', local: 'ingles-v1:base', arquivo: () => 'progresso.json', ...REGRAS });
+    B.aoMudar(() => basePinta());
+  }
   save();
   paintChip();
   apagarFotosAntigas();
   window.addEventListener('hashchange', go);
   go();
+  B?.iniciar();
   if (novaAula) toast('New lesson from the Lieutenant: ' + lbl(currentLesson()));
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }

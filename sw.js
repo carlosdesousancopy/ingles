@@ -1,8 +1,8 @@
 // Guarda o app no aparelho para funcionar sem internet.
-const VERSION = 'ingles-v12';
+const VERSION = 'ingles-v13';
 const MEDIA = 'ingles-media-v1'; // áudios, PDFs, pinturas e fontes, guardados quando usados ou com "Baixar tudo"
 const KEEP = [VERSION, MEDIA];
-const ASSETS = ['./', './index.html', './styles.css', './app.js', './speech.js', './data/content.json', './manifest.webmanifest',
+const ASSETS = ['./', './index.html', './styles.css', './app.js', './base.js', './speech.js', './data/content.json', './manifest.webmanifest',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
   './vendor/pdfjs/pdf.min.js', './vendor/pdfjs/pdf.worker.min.js',
   './fonts/garamond-400-normal.woff2', './fonts/garamond-600-normal.woff2', './fonts/garamond-400-italic.woff2'];
