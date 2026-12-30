@@ -43,3 +43,32 @@ Write 2 sentences about a place: one with **I have been...**, one with **The fir
 12. Fix the mistake. Type the whole sentence: *I have visited Ottawa in 2022.* | **I visited Ottawa in 2022.** | I visited Ottawa in 2022
 13. Fix the mistake. Type the whole sentence: *Did you ever been there?* | **Have you ever been there?** | Have you ever been there
 14. Fix the mistake. Type the whole sentence: *Since then, many people visited the town.* | **Since then, many people have visited the town.** | Since then many people have visited the town; Since then many people've visited the town
+## Lição completa
+### What today is about
+This is the big question of Block 2: **past simple or present perfect?** Today's text tells a story from the past and also talks about what has happened since then. You need both forms.
+### Finished time: past simple
+When the time is over and you know it, or you tell a story step by step, use the past simple.
+> She **crossed** the river in 1910. | a year in the past
+> **The first time** I flew, I **was** very nervous. | a moment that is over
+> **When** she **came** home, everyone **cheered**. | a "when" clause about the past
+### Time up to now: present perfect
+When the period runs **from the past up to now**, use the present perfect.
+> **Since then**, many tourists **have visited** the bridge. | from that day until today
+> I **have flown** three times in my life. | my whole life, up to now
+> Have you ever **been** on a boat? | any time up to now
+### The signal words
+| **Past simple** | **Present perfect** |
+| in 1910 · last year · ago | since then · so far |
+| the first time I ... | ever · never · twice in my life |
+| when she came ... | up to now · already · yet |
+### The trap
+> ✘ I have seen her last week. → ✔ I **saw** her last week. | "last week" is finished
+> ✘ Since 2015, prices went up. → ✔ Since 2015, prices **have gone** up. | "since" runs up to now
+### The with rivers and waterfalls
+Names of rivers, oceans and big waterfalls take **the**.
+> **the** St. Lawrence River · **the** Pacific Ocean · **the** Falls
+Lakes, cities and most countries take no article: Lake Ontario · Ottawa · Canada.
+### Careful, Portuguese speakers
+In Portuguese "eu **fui** lá duas vezes" works for both. In English:
+> ✔ I **went** there twice **last year**. | The year is finished.
+> ✔ I **have been** there twice. | In my life, up to now.

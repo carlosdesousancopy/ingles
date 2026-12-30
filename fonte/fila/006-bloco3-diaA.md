@@ -44,3 +44,33 @@ Write 2 sentences: one with **I have been ...ing since**, one with **for**.
 12. Fix the mistake. Type the whole sentence: *I am waiting here since noon.* | **I have been waiting here since noon.** | I have been waiting here since noon; I've been waiting here since noon
 13. Fix the mistake. Type the whole sentence: *He has been work all day.* | **He has been working all day.** | He has been working all day; He's been working all day
 14. Fix the mistake. Type the whole sentence: *They have been playing since two hours.* | **They have been playing for two hours.** | They have been playing for two hours
+## Lição completa
+### What today is about
+A new tense: the **present perfect continuous**. You use it for an activity that started in the past and is **still going on**, or that has **just stopped** and you can see the result.
+### How to build it
+| I, you, we, they | **have been** + verb-ing |
+| he, she, it | **has been** + verb-ing |
+> I **have been cooking** all afternoon. | Short: I've been cooking
+> She **has been running**. | Short: she's been running
+> They **haven't been sleeping** well. | Negative
+> **Have** you **been waiting** long? | Question: have or has goes first
+### Still going on
+> We **have been driving** for three hours. | We are still in the car.
+> It **has been snowing** since this morning. | It is still snowing.
+### Just stopped, with a result you can see
+> Your eyes are red. **Have** you **been crying**? | The crying stopped, the red eyes are the result.
+> The ground is wet. It **has been raining**.
+### Since or for?
+**since** + the starting point. **for** + the length of time.
+| **since** | **for** |
+| since Monday · since 8 a.m. | for two days · for an hour |
+| since 2020 · since I was a child | for a long time · for ages |
+> She has been studying **since** seven o'clock.
+> She has been studying **for** three hours.
+### Activity or result?
+> I **have been painting** the kitchen. | The activity; maybe it isn't finished.
+> I **have painted** the kitchen. | The result: it is done.
+### Careful, Portuguese speakers
+In Portuguese the present tense works: "trabalho aqui **desde** maio", "estudo inglês **há** dois anos". In English you need the present perfect continuous:
+> ✘ I work here since May. → ✔ I **have been working** here since May.
+> ✘ I study English since two years. → ✔ I **have been studying** English **for** two years.

@@ -43,3 +43,31 @@ Write 1 question with **How long have you been ...ing?** and answer it.
 12. Fix the mistake. Type the whole sentence: *I have been knowing him since May.* | **I have known him since May.** | I have known him since May; I've known him since May
 13. Fix the mistake. Type the whole sentence: *How long you have been studying?* | **How long have you been studying?** | How long have you been studying
 14. Fix the mistake. Type the whole sentence: *She has been living here since ten years.* | **She has been living here for ten years.** | She has been living here for ten years
+## Lição completa
+### What today is about
+Today you ask and answer the question **How long?** with the present perfect continuous, and you learn which verbs don't usually take **-ing**.
+### How long ...?
+Use **How long** + have/has + subject + **been** + verb-ing.
+> **How long have** you **been learning** English? | Há quanto tempo você estuda inglês?
+> **How long has** she **been working** there?
+Answer with **for** (a length of time) or **since** (a starting point):
+> **For** six months. · **Since** January.
+### Negative
+> I **haven't been feeling** well this week.
+> We **haven't been waiting** long. | Only a short time.
+### Verbs of state
+Some verbs describe a **state**, not an action: **know, like, love, want, own, believe, understand, be**. They don't usually take -ing. Use the simple present perfect instead.
+> ✔ I **have known** her for ten years. | not "have been knowing"
+> ✔ They **have owned** this car since 2018.
+> ✔ He **has wanted** a dog for a long time.
+### Action or state?
+| **Action: -ing** | **State: no -ing** |
+| I have been reading. | I have known. |
+| She has been playing. | She has liked. |
+### A first, then the
+> They bought **a** house. **The** house has a big yard. | First a, then the.
+### Careful, Portuguese speakers
+> "Há quanto tempo você mora aqui?" → ✔ **How long have** you **been living** here?
+> "Conheço ele **há** anos." → ✔ I **have known** him **for** years.
+> ✘ How long you have been living here? → ✔ How long **have you** been living here? | In a question, have comes before the subject.
+> ✘ since ten years → ✔ **for** ten years | a length of time takes for

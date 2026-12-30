@@ -43,3 +43,36 @@ Write 2 sentences about a good teammate: one with **should**, one with an **-ly*
 12. Fix the mistake. Type the whole sentence: *He can to swim.* | **He can swim.** | He can swim
 13. Fix the mistake. Type the whole sentence: *You must to wait here.* | **You must wait here.** | You must wait here
 14. Fix the mistake. Type the whole sentence: *She speaks English very good.* | **She speaks English very well.** | She speaks English very well
+## Lição completa
+### What today is about
+Another review day. Two new tools: **modal verbs** (can, must, should, might) and the difference between **adjectives** and **adverbs**.
+### Modal verbs
+Modals add an idea to the main verb:
+| **can** | ability or permission |
+| **must** | it is necessary, a strong rule |
+| **should** | a good idea, advice |
+| **might** | maybe, it is possible |
+After a modal, use the **base verb**: no **to**, no **-s**, no **-ing**.
+> She **can play** the guitar. | not "can to play", not "cans"
+> Drivers **must stop** at a red light. | a rule
+> You **should drink** more water. | advice
+> It **might snow** tonight. | maybe
+### Questions and negatives
+For a question, the modal goes first. For the negative, add **not** (often short).
+> **Can** you **help** me? · **Should** we **call** a taxi?
+> I **can't swim**. · You **mustn't touch** that. · He **shouldn't drive** today.
+### Adjective or adverb?
+An **adjective** describes a person or a thing. An **adverb** describes an action: **how** someone does it. Many adverbs are adjective + **-ly**.
+> She is a **careful** driver. | adjective: what kind of driver
+> She drives **carefully**. | adverb: how she drives
+> The test was **easy**. → I passed it **easily**. | y becomes i + ly
+### Irregular adverbs
+| good → **well** | fast → **fast** |
+| hard → **hard** | late → **late** |
+> He is a **good** cook. He cooks **well**.
+> She works **hard**. | "hardly" means almost not, a different word
+### Careful, Portuguese speakers
+In Portuguese you say "ele **pode** nadar" and "você **deve** esperar", with no extra word. English is the same: no **to** after the modal.
+> ✘ He can to swim. → ✔ He **can swim**.
+"Ela fala muito **bem**" uses **bem**, not **bom**. English too: **well**, not **good**.
+> ✘ He plays very good. → ✔ He plays very **well**.

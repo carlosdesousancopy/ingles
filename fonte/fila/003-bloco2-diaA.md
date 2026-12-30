@@ -44,3 +44,32 @@ Write 2 sentences: one with **I have never...**, one with **This week I have...*
 12. Fix the mistake. Type the whole sentence: *I have never saw a moose.* | **I have never seen a moose.** | I have never seen a moose
 13. Fix the mistake. Type the whole sentence: *It's the first time I eat this.* | **It's the first time I have eaten this.** | It's the first time I have eaten this; It's the first time I've eaten this
 14. Fix the mistake. Type the whole sentence: *Did you ever have been to Quebec?* | **Have you ever been to Quebec?** | Have you ever been to Quebec
+## Lição completa
+### What today is about
+You already know the present perfect. Today you use it to talk about your **life experience**: what you have done, or never done, at any time up to now.
+### Ever and never
+**ever** means "at any time in your life". It goes in questions, between **have** and the participle.
+> **Have** you **ever tried** sushi? | at any time in your life
+> **Has** she **ever lived** in another country?
+**never** means "not once in your life". The sentence is already negative, so don't add **not**.
+> I **have never climbed** a mountain. | not once
+> ✘ I haven't never climbed a mountain.
+### Short answers
+> Have you ever seen a moose? **Yes, I have.** / **No, I haven't.** | Answer with have or has, not with did.
+### It's the first time
+After **It's the first time** (or *the second time*, *the third time*), English uses the **present perfect**.
+> It's the first time I **have seen** the ocean. | The experience is still happening.
+> It's the second time she **has called** today.
+### The best ... I have ever ...
+With words like **the best, the biggest, the most beautiful**, use **ever** + present perfect.
+> It's **the tallest building I have ever seen**. | Of all the buildings in my life.
+### A period that is not finished
+With **today, this morning, this week, this year**, use the present perfect while the period is still going on.
+> I **have drunk** three glasses of water today. | Today is not over.
+> It's 3 p.m. I **drank** coffee this morning. | The morning is over: use the past simple.
+### Careful, Portuguese speakers
+> "Você **já** foi a Montreal?" → ✔ **Have** you **ever been** to Montreal?
+> "**Nunca** vi neve." → ✔ I **have never seen** snow.
+In Portuguese you say "é a primeira vez que eu **vejo**", with the present. English uses the present perfect:
+> ✘ It's the first time I see snow. → ✔ It's the first time I **have seen** snow.
+Remember the participle: ✘ I have never went → ✔ I have never **gone**.
