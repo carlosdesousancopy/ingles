@@ -14,6 +14,7 @@ for l in lessons:
         'id': l['id'], 'label': l['label'], 'theme': l['theme'], 'title': l['title'], 'murphy': l['murphy'],
         'tags': l['tags'], 'text': l['text'], 'vocab': l['vocab'], 'say': l['say'], 'gram': l['gram'], 'ch': l['ch'],
         'steps': l.get('steps', []),
+        **({'lesson': l['lesson']} if l.get('lesson') else {}),
         'units': [[u, e] for u, e in units(l['text'])],
         'lines': copy_lines(l['text']),
         'meta': meta,

@@ -1,10 +1,11 @@
 // Guarda o app no aparelho para funcionar sem internet.
-const VERSION = 'ingles-v9';
-const MEDIA = 'ingles-media-v1'; // áudios e PDFs, guardados quando usados ou com "Baixar tudo"
+const VERSION = 'ingles-v10';
+const MEDIA = 'ingles-media-v1'; // áudios, PDFs, pinturas e fontes, guardados quando usados ou com "Baixar tudo"
 const KEEP = [VERSION, MEDIA];
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './speech.js', './data/content.json', './manifest.webmanifest',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
-  './vendor/pdfjs/pdf.min.js', './vendor/pdfjs/pdf.worker.min.js'];
+  './vendor/pdfjs/pdf.min.js', './vendor/pdfjs/pdf.worker.min.js',
+  './fonts/garamond-400-normal.woff2', './fonts/garamond-600-normal.woff2', './fonts/garamond-400-italic.woff2'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -16,7 +17,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request; const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   if (!url.pathname.startsWith(new URL('./', self.registration.scope).pathname)) return;
-  const media = /\/(audio|pdf)\//.test(url.pathname);
+  const media = /\/(audio|pdf|img|fonts)\//.test(url.pathname);
   // Áudio com Range (Safari pede pedaços): serve do cache se tiver o arquivo inteiro, senão vai à rede.
   if (media && req.headers.get('range')) {
     e.respondWith((async () => {
