@@ -1104,6 +1104,24 @@ route(/^#\/ajustes$/, () => {
   return 'hoje';
 });
 
+// ---------- versão nova ----------
+// O app aberto pelo ícone volta da memória sem recarregar, e podia ficar dias na versão antiga.
+// Ao voltar para a tela ele procura versão nova e recarrega sozinho, mas só numa tela sem nada escrito ou tocando.
+// O progresso não depende disso: cada toque já fica guardado no aparelho.
+function cuidaVersao() {
+  const sw = navigator.serviceWorker, tinha = !!sw.controller; let nova = false, olhou = Date.now();
+  const troca = () => {
+    if (!nova || !/^(#\/(hoje|licao|aulas|exercicios|testes|linhas|falar|revisao|progresso|ajustes))?$/.test(location.hash) || !player.paused) return;
+    if ([...view.querySelectorAll('input[type=text],input[type=password],textarea')].some((x) => x.value || x === document.activeElement)) return;
+    nova = false; location.reload();
+  };
+  sw.addEventListener('controllerchange', () => { if (tinha) { nova = true; troca(); } });
+  window.addEventListener('hashchange', troca);
+  sw.register('sw.js', { updateViaCache: 'none' }).then((r) => {
+    document.addEventListener('visibilitychange', () => { if (document.hidden) return; troca(); if (Date.now() - olhou > 60000) { olhou = Date.now(); r.update().catch(() => {}); } });
+  }).catch(() => {});
+}
+
 // ---------- início ----------
 async function start() {
   S = load();
@@ -1129,6 +1147,6 @@ async function start() {
   go();
   B?.iniciar(); acharChave();
   if (novaAula) toast('New lesson from the Lieutenant: ' + lbl(currentLesson()));
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol === 'https:') cuidaVersao();
 }
 start();

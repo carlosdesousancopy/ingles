@@ -1,5 +1,5 @@
 // Guarda o app no aparelho para funcionar sem internet.
-const VERSION = 'ingles-v14';
+const VERSION = 'ingles-v15';
 const MEDIA = 'ingles-media-v1'; // áudios, PDFs, pinturas e fontes, guardados quando usados ou com "Baixar tudo"
 const KEEP = [VERSION, MEDIA];
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './base.js', './speech.js', './data/content.json', './manifest.webmanifest',
@@ -11,7 +11,7 @@ const ASSETS = ['./', './index.html', './styles.css', './app.js', './base.js', '
 const CIDADES = ['hoje', 'licoes', 'exercicios', 'testes', 'linhas', 'falar', 'ceu'].map((k) => new URL(`img/marca-${k}.jpg`, self.registration.scope).pathname);
 self.addEventListener('install', (e) => {
   e.waitUntil(Promise.all([
-    caches.open(VERSION).then((c) => c.addAll(ASSETS)),
+    caches.open(VERSION).then((c) => c.addAll(ASSETS.map((a) => new Request(a, { cache: 'reload' })))),
     caches.open(MEDIA).then((c) => Promise.all(CIDADES.map((p) => fetch(p).then((r) => (r.ok ? c.put(p, r) : null)).catch(() => null)))),
   ]).then(() => self.skipWaiting()));
 });
@@ -39,7 +39,7 @@ self.addEventListener('fetch', (e) => {
     const key = media ? url.pathname : req;
     // Conteúdo e páginas: tenta a rede primeiro (para pegar aulas novas), usa o guardado sem internet.
     if (!media) {
-      try { const res = await fetch(req); if (res.ok) cache.put(req, res.clone()); return res; }
+      try { const res = await fetch(req.mode === 'navigate' ? req.url : req, { cache: 'no-cache' }); if (res.ok) cache.put(req, res.clone()); return res; } // no-cache: confere com o site, sem esperar os 10 minutos dele
       catch { return (await cache.match(req, { ignoreSearch: true })) || (req.mode === 'navigate' ? cache.match('./index.html') : Response.error()); }
     }
     const hit = await cache.match(key);
