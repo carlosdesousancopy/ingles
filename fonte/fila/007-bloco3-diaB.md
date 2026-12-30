@@ -4,7 +4,7 @@ Tema: Grammar Block 3
 Murphy: Unit 9
 ## Ordem do dia
 1. **Copy** the text by hand. Read it **aloud** once. Find every question with **How long**.
-2. **Go back to Unit 9** in Murphy: book pages 18–19 (PDF pages 30–31). Do the exercises you have **not done yet**.
+2. **Read the Grammar box** in this lesson again. Say the ✔ sentences out loud.
 3. **Do the exercises** by hand. Then do the same ones in the app.
 4. *Hard day? Minimum: copy 5 lines + exercises 1–4. Never zero.*
 ## Texto

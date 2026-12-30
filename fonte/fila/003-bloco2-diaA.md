@@ -4,7 +4,7 @@ Tema: Grammar Block 2
 Murphy: Unit 8
 ## Ordem do dia
 1. **Copy** the text by hand. Read it **aloud** once. Circle **ever**, **never** and **first time**.
-2. **Read Unit 8** in Murphy: book pages 16–17 (PDF pages 28–29). Do the first **two exercises** only.
+2. **Read the Grammar box** in this lesson twice. Say the ✔ sentences out loud.
 3. **Do the exercises** by hand. Then do the same ones in the app.
 4. *Hard day? Minimum: copy 5 lines + exercises 1–4. Never zero.*
 ## Texto

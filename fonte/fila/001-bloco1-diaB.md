@@ -4,7 +4,7 @@ Tema: Grammar Block 1
 Murphy: Unit 7
 ## Ordem do dia
 1. **Copy** the text by hand (about 20 lines). Read it **aloud** once. Underline the **present perfect** and circle the **past simple**.
-2. **Look again** at Unit 7 in Murphy: book pages 14–15 (PDF pages 26–27). Do the exercises there that you have **not done yet**.
+2. **Read the Grammar box** in this lesson twice. Say the ✔ sentences out loud.
 3. **Do the exercises** by hand. Then do the same ones in the app.
 4. *Hard day? Minimum: copy 5 lines + exercises 1–4. Never zero.*
 ## Texto

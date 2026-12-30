@@ -4,7 +4,7 @@ Tema: Grammar Block 2
 Murphy: Unit 8
 ## Ordem do dia
 1. **Copy** the text by hand. Read it **aloud** once. Make two lists: **finished time** and **time up to now**.
-2. **Go back to Unit 8** in Murphy: book pages 16–17 (PDF pages 28–29). Do the exercises you have **not done yet**.
+2. **Read the Grammar box** in this lesson again. Say the ✔ sentences out loud.
 3. **Do the exercises** by hand. Then do the same ones in the app.
 4. *Hard day? Minimum: copy 5 lines + exercises 1–4. Never zero.*
 ## Texto
