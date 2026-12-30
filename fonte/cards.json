@@ -1132,5 +1132,171 @@
   ],
   1,
   ""
+ ],
+ [
+  "en-b1db-01",
+  "Bloco 1 · Dia B",
+  "Check (a / an / the): I read ___ article about space yesterday.",
+  "**an**",
+  [
+   "an"
+  ],
+  1,
+  ""
+ ],
+ [
+  "en-b1db-02",
+  "Bloco 1 · Dia B",
+  "Check (a / an / the): I have a bike and a car. ___ bike is red.",
+  "**the**",
+  [
+   "the"
+  ],
+  1,
+  ""
+ ],
+ [
+  "en-b1db-03",
+  "Bloco 1 · Dia B",
+  "Check (a / an / the): She is ___ engineer.",
+  "**an**",
+  [
+   "an"
+  ],
+  1,
+  ""
+ ],
+ [
+  "en-b1db-04",
+  "Bloco 1 · Dia B",
+  "The first Canadarm ___ (fly) in 1981.",
+  "**flew**",
+  [
+   "flew"
+  ],
+  1,
+  ""
+ ],
+ [
+  "en-b1db-05",
+  "Bloco 1 · Dia B",
+  "Canadarm2 ___ (catch) many cargo ships so far.",
+  "**has caught**",
+  [
+   "has caught",
+   "'s caught"
+  ],
+  1,
+  ""
+ ],
+ [
+  "en-b1db-06",
+  "Bloco 1 · Dia B",
+  "Chris Hadfield ___ (walk) in space in 2001.",
+  "**walked**",
+  [
+   "walked"
+  ],
+  1,
+  ""
+ ],
+ [
+  "en-b1db-07",
+  "Bloco 1 · Dia B",
+  "I ___ (not / finish) my lesson yet.",
+  "**haven't finished**",
+  [
+   "haven't finished",
+   "have not finished",
+   "I haven't finished",
+   "I have not finished"
+  ],
+  1,
+  ""
+ ],
+ [
+  "en-b1db-08",
+  "Bloco 1 · Dia B",
+  "When ___ you ___ (start) this book? Type the two words in order:",
+  "**did start**",
+  [
+   "did start",
+   "did you start",
+   "When did you start this book"
+  ],
+  1,
+  ""
+ ],
+ [
+  "en-b1db-09",
+  "Bloco 1 · Dia B",
+  "She ___ (lose) her pen. She needs one now.",
+  "**has lost**",
+  [
+   "has lost",
+   "'s lost",
+   "she has lost"
+  ],
+  1,
+  ""
+ ],
+ [
+  "en-b1db-10",
+  "Bloco 1 · Dia B",
+  "They ___ (visit) Ottawa last summer.",
+  "**visited**",
+  [
+   "visited"
+  ],
+  1,
+  ""
+ ],
+ [
+  "en-b1db-11",
+  "Bloco 1 · Dia B",
+  "We ___ (already / see) that video.",
+  "**have already seen**",
+  [
+   "have already seen",
+   "'ve already seen",
+   "we have already seen",
+   "we've already seen"
+  ],
+  1,
+  ""
+ ],
+ [
+  "en-b1db-12",
+  "Bloco 1 · Dia B",
+  "Fix the mistake. Type the whole sentence: *I have seen him yesterday.*",
+  "**I saw him yesterday.**",
+  [
+   "I saw him yesterday"
+  ],
+  1,
+  ""
+ ],
+ [
+  "en-b1db-13",
+  "Bloco 1 · Dia B",
+  "Fix the mistake. Type the whole sentence: *Did you have finished?*",
+  "**Have you finished?**",
+  [
+   "Have you finished",
+   "Did you finish"
+  ],
+  1,
+  ""
+ ],
+ [
+  "en-b1db-14",
+  "Bloco 1 · Dia B",
+  "Fix the mistake. Type the whole sentence: *The arm has retired in 2011.*",
+  "**The arm retired in 2011.**",
+  [
+   "The arm retired in 2011"
+  ],
+  1,
+  ""
  ]
 ]
