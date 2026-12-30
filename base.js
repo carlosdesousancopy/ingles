@@ -104,12 +104,13 @@ function criarBase(cfg) {
   }
 
   // ---------- GitHub ----------
-  async function pedir(metodo, caminho, corpo, cru) {
+  async function pedir(metodo, caminho, corpo, cru, tok) {
     const c = new AbortController(), fim = setTimeout(() => c.abort(), corpo ? 90000 : 25000);
     let r;
     try {
-      r = await fetch(API + caminho, { method: metodo, cache: 'no-store', signal: c.signal, body: corpo ? JSON.stringify(corpo) : undefined,
-        headers: { Authorization: 'Bearer ' + chave(), Accept: cru ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } });
+      // o "_" evita resposta guardada; a opção cache do fetch já fez o Safari recusar pedidos a outro endereço
+      r = await fetch(API + caminho + (metodo === 'GET' ? '?_=' + Date.now().toString(36) : ''), { method: metodo, signal: c.signal, body: corpo ? JSON.stringify(corpo) : undefined,
+        headers: { Authorization: 'Bearer ' + (tok || chave()), Accept: cru ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } });
       if (r.ok) return cru ? (cru === 'blob' ? await r.blob() : await r.text()) : await r.json();
     } catch { throw new BaseErro('rede'); } finally { clearTimeout(fim); }
     const s = r.status, resto = r.headers.get('x-ratelimit-remaining');
@@ -204,6 +205,7 @@ function criarBase(cfg) {
   }
   return {
     iniciar, mudou, sincronizar, estado, aoMudar: (f) => ouvintes.push(f), dados: b, pedir,
+    async serve(tok) { try { return (await pedir('GET', '', null, false, tok)).private === true; } catch { return false; } }, // esta chave abre a base?
     ligar(tok) { localStorage.setItem(BASE_TOKEN, tok.trim()); b.erro = null; return sincronizar(); },
     desligar() { localStorage.removeItem(BASE_TOKEN); clearTimeout(relogio); b.erro = null; guardar(); avisa(); },
   };

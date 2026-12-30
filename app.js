@@ -181,12 +181,20 @@ const REGRAS = {
   },
 };
 const BASE_AVISO = {
-  'sem-chave': 'No key saved on this device.', rede: 'No internet. It will be sent later.', chave: 'GitHub did not accept the key. It may have expired: make a new one and save it here.',
+  'sem-chave': 'No key saved on this device.', rede: 'This device could not reach GitHub. It will try again by itself.', chave: 'GitHub did not accept the key. It may have expired: make a new one and save it here.',
   acesso: 'This key cannot see the folder "base-apps". Check the repository chosen for the key.', permissao: 'This key can read but not write. It needs Contents: Read and write.',
   publico: 'The folder "base-apps" is public, so nothing was sent. Make it private first.', limite: 'GitHub asked to wait a little. It will be sent later.',
   corrompido: 'The saved file could not be read, so nothing was sent and nothing was changed.', versao: 'The saved file is from a newer app. Close the app and open it again.',
 };
 const baseAviso = (e) => BASE_AVISO[e] || 'GitHub did not answer well. It will try again later.';
+// Se a chave da base foi colada no campo do "Lesson done", ela é reconhecida e a base liga do mesmo jeito
+async function acharChave() {
+  const t = (localStorage.getItem(GH_KEY) || '').trim();
+  if (!B || !t || B.estado().ligada || !(await B.serve(t)) || B.estado().ligada) return false;
+  const r = await B.ligar(t); toast(r.ok ? 'Saved in GitHub' : 'Not saved in GitHub yet');
+  if (location.hash === '#/ajustes') go();
+  return true;
+}
 function baseEstado() {
   const e = B.estado(); if (!e.ligada) return 'Off. Your progress is only on this device.';
   if (e.erro) return baseAviso(e.erro);
@@ -1055,7 +1063,7 @@ route(/^#\/ajustes$/, () => {
   <section class="card"><h3>Install on iPhone</h3><ol class="muted" style="margin:0;padding-left:20px"><li>Open this address in Safari.</li><li>Tap Share (the square with the arrow).</li><li>Tap “Add to Home Screen”.</li></ol></section>
   <section class="card"><h3>About</h3><p class="muted" style="margin:0">Lessons by Lieutenant Albu. Recorded voice: Kokoro (synthetic voice). ${C.lessons.length} lessons, ${C.cards.length} cards, ${Object.keys(C.tests).length} tests.</p></section>`;
   $('#ghmsg').textContent = localStorage.getItem(GH_KEY) ? 'A key is saved on this device.' : 'No key saved.';
-  $('#ghsave').onclick = () => { const v = $('#ghkey').value.trim(); if (!/^(github_pat_|ghp_)/.test(v)) return toast('That does not look like a GitHub key'); localStorage.setItem(GH_KEY, v); $('#ghkey').value = ''; toast('Key saved'); go(); };
+  $('#ghsave').onclick = () => { const v = $('#ghkey').value.trim(); if (!/^(github_pat_|ghp_)/.test(v)) return toast('That does not look like a GitHub key'); localStorage.setItem(GH_KEY, v); $('#ghkey').value = ''; toast('Key saved'); go(); acharChave(); };
   $('#ghdel').onclick = () => { localStorage.removeItem(GH_KEY); toast('Key removed'); go(); };
   if (B) {
     const st = $('#bst'), pinta = () => { if (st.isConnected) st.textContent = baseEstado(); }; pinta(); basePinta = pinta;
@@ -1119,7 +1127,7 @@ async function start() {
   apagarFotosAntigas();
   window.addEventListener('hashchange', go);
   go();
-  B?.iniciar();
+  B?.iniciar(); acharChave();
   if (novaAula) toast('New lesson from the Lieutenant: ' + lbl(currentLesson()));
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
