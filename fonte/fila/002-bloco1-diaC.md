@@ -43,3 +43,37 @@ Write 2 sentences about a skill: one with **I want to...**, one with **I enjoy .
 12. Fix the mistake. Type the whole sentence: *I enjoy to read.* | **I enjoy reading.** | I enjoy reading
 13. Fix the mistake. Type the whole sentence: *She decided going home.* | **She decided to go home.** | She decided to go home
 14. Fix the mistake. Type the whole sentence: *The dogs are friendly animals, in general.* | **Dogs are friendly animals, in general.** | Dogs are friendly animals in general
+## Lição completa
+### What today is about
+Today is a review day. You meet one new pair of patterns, **verb + to** and **verb + -ing**, and you look again at the mistakes that come up most in Block 1.
+### Verb + to
+Some verbs look **forward**, to something you plan or hope to do. After them, use **to** + the base verb.
+> She **wants to visit** her cousins. | want + to + visit
+> We **decided to leave** early. | decide + to + leave
+> He is **learning to drive**. | learn + to + drive
+### Verb + -ing
+Other verbs talk about an activity itself: you like it, you continue it, you finish it. After them, use the **-ing** form.
+> I **enjoy cooking** on Sundays. | enjoy + cooking
+> Please **stop talking**. | stop + talking
+> They **practise speaking** every morning. | practise + speaking
+### The two lists
+| **+ to** | **+ -ing** |
+| want · need · decide | enjoy · keep · finish |
+| learn · hope · plan | stop · practise · mind |
+### After a preposition: -ing
+After words like **at, in, of, before, after, without, about**, the verb takes **-ing**.
+> She is good **at drawing**. | at + drawing
+> Wash your hands **before eating**. | before + eating
+> He left **without saying** goodbye. | without + saying
+### No article for things in general
+When you talk about a whole group in general, use the plural with **no article**.
+> **Cats** sleep a lot. | All cats, in general.
+> **The cats** next door are noisy. | Some cats we know: use the.
+### Careful, Portuguese speakers
+In Portuguese you say "gosto **de** ler" and "decidi **ir**". In English the verb decides the form:
+> ✘ I enjoy to read. → ✔ I **enjoy reading**. | enjoy takes -ing
+> ✘ She decided going. → ✔ She **decided to go**. | decide takes to
+Portuguese uses the article for things in general ("**Os** gatos dormem muito"). English does not: ✔ **Cats** sleep a lot.
+### Block 1 in short
+> **Past simple:** a finished time. | I **saw** him yesterday. They **moved** in 2019.
+> **Present perfect:** no time given, or up to now. | I **have seen** that film. We **haven't finished** yet.
